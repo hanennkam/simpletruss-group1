@@ -72,3 +72,4 @@ docs/                        API contract, architecture, test cases, team roles
 - [Architecture](docs/architecture.md)
 - [Test cases](docs/test-cases.md)
 - [Team roles](docs/team-roles.md)
+- [Workflow & use cases](docs/workflow.md)
