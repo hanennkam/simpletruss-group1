@@ -1,7 +1,9 @@
 import { createApp } from './app.ts';
 
-const PORT = Number(process.env.PORT ?? 3001);
+// BACKEND_PORT (not PORT) so tools that set PORT for the frontend don't move the backend.
+const PORT = Number(process.env.BACKEND_PORT ?? 3001);
 
-createApp().listen(PORT, () => {
+// `--seed` (used by `npm run demo`) loads sample tickets.
+createApp({ seedDemo: process.argv.includes('--seed') }).listen(PORT, () => {
   console.log(`Backend running on http://localhost:${PORT}`);
 });

@@ -1,5 +1,62 @@
-// TODO (Frontend): list tickets via ticketsApi.list().
-// Show title, status, assignee. Handle loading, empty and error states.
+import { useCallback, useEffect, useState } from 'react';
+import type { Ticket } from '@app/shared';
+import { ticketsApi } from '../api/tickets.ts';
+import { BoardSummary } from '../components/BoardSummary.tsx';
+import { TicketCard } from '../components/TicketCard.tsx';
+import { ErrorBox, Loading } from '../components/Feedback.tsx';
+import { StatusDot } from '../components/StatusDot.tsx';
+import { STATUSES } from '../utils/labels.ts';
+
+// Board: tickets grouped by status, with a progress summary on top.
 export function TicketListPage() {
-  return <p>Ticket list page (TODO)</p>;
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setTickets(await ticketsApi.list());
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (loading) return <Loading text="Loading tickets…" />;
+  if (error) return <ErrorBox message={error} onRetry={load} />;
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>IT support board</h1>
+        <p className="muted">Every IT request in one place: reported, classified by AI, assigned and tracked.</p>
+      </div>
+      <BoardSummary tickets={tickets} />
+      <section className="board">
+        {STATUSES.map((status) => {
+          const column = tickets.filter((t) => t.status === status);
+          return (
+            <div key={status} className="column">
+              <div className="column-head">
+                <StatusDot status={status} />
+                <span className="count">{column.length}</span>
+              </div>
+              {column.length === 0 ? (
+                <p className="empty">No tickets</p>
+              ) : (
+                column.map((t) => <TicketCard key={t.id} ticket={t} />)
+              )}
+            </div>
+          );
+        })}
+      </section>
+    </>
+  );
 }

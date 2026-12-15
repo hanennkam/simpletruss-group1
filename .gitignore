@@ -6,3 +6,6 @@ coverage/
 *.log
 # Internship brief stays local (internal company material, repo is public)
 *.pdf
+
+# Local Claude Code settings
+.claude/

@@ -34,6 +34,14 @@ npm run dev
 - Frontend: http://localhost:5173 (shows "Backend: ok" when connected)
 - Backend: http://localhost:3001/api/health
 
+For a demo with 8 sample tickets already on the board:
+
+```bash
+npm run demo
+```
+
+Data is in memory, so it resets every time the backend restarts.
+
 To demo what happens when the AI fails, start the backend with the AI switched off:
 
 ```bash
@@ -60,8 +68,8 @@ backend/src/
 backend/tests/               API tests
 frontend/src/
   api/                       All fetch calls (never inside components)
-  pages/                     List, Create, Detail pages
-  components/                Reusable UI pieces
+  pages/                     Board (list), Report issue (create), Ticket detail
+  components/                Ticket card, summary + AI triage, badges, loading/error
 docs/                        API contract, architecture, test cases, team roles
 ```
 

@@ -6,11 +6,14 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.ts';
 import { createInMemoryTicketRepository, type TicketRepository } from './repositories/ticket.repository.ts';
 import { createTicketService } from './services/ticket.service.ts';
 import { type AiClassifier, createClassifierFromEnv } from './ai/index.ts';
+import { seedDemoTickets } from './data/demoTickets.ts';
 
 export interface AppDeps {
   classifier?: AiClassifier;
   ticketRepository?: TicketRepository;
   aiTimeoutMs?: number;
+  /** Load sample tickets (demo only). */
+  seedDemo?: boolean;
 }
 
 // Dependencies are passed in, so tests can swap the AI classifier or storage.
@@ -20,6 +23,7 @@ export function createApp(deps: AppDeps = {}) {
     classifier: deps.classifier ?? createClassifierFromEnv(),
     aiTimeoutMs: deps.aiTimeoutMs,
   });
+  if (deps.seedDemo) void seedDemoTickets(ticketService);
 
   const app = express();
   app.use(cors());
