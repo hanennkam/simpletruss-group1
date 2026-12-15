@@ -28,6 +28,7 @@ Automated in `backend/src/test/java/smartdesk/AuthTests.java` and `ApiTests.java
 | P5 | Manager or IT support creates a ticket | 403 | ✅ auto |
 | M1–M3 | Manager confirms or changes the category | saved; AI result kept; bad value → 400 | ✅ auto |
 | M4 | Manager changes status or replies | 403 | ✅ auto |
+| M7 | Manager changes the category after the ticket is In Progress | 400, category unchanged; assigning still works | ✅ auto |
 | M5 | Manager or IT support edits a completed ticket | 400 | ✅ auto |
 | S1 | IT support works on a ticket not assigned to them | 403 | ✅ auto |
 | S2 | IT support assigns or changes category | 403 | ✅ auto |
@@ -52,3 +53,8 @@ Automated in `backend/src/test/java/smartdesk/AuthTests.java` and `ApiTests.java
 ## Bugs found
 | # | Description | Found by | Owner | Status |
 |---|---|---|---|---|
+
+
+## Automated end-to-end tests
+
+Playwright tests in [`e2e/`](../e2e/README.md) cover authentication, every role's permissions, the category and status rules and the full ticket workflow, through the API and the browser.

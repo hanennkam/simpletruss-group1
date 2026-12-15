@@ -138,7 +138,12 @@ export function TicketDetailPage() {
                 ? `Confirmed by ${ticket.categoryConfirmedBy.name}.`
                 : 'Not confirmed by the manager yet.'}
             </p>
-            {triage && !closed && (
+            {triage && ticket.status !== 'OPEN' && (
+              <p className="muted small">
+                <Icon name="lock" size={14} /> The category is locked once work has started.
+              </p>
+            )}
+            {triage && ticket.status === 'OPEN' && (
               <>
                 <div className="seg seg-full" role="group" aria-label="Change category">
                   {CATEGORIES.map((c) => (
@@ -210,9 +215,6 @@ export function TicketDetailPage() {
                   <StatusButton icon="checkCircle" disabled={saving} onClick={() => void update({ status: 'COMPLETED' }, 'Ticket completed')}>
                     Mark completed
                   </StatusButton>
-                  <StatusButton icon="rotate" ghost disabled={saving} onClick={() => void update({ status: 'OPEN' }, 'Moved back to Open')}>
-                    Move back to Open
-                  </StatusButton>
                 </div>
               )}
             </section>
@@ -234,7 +236,7 @@ export function TicketDetailPage() {
 }
 
 function StatusButton(props: {
-  icon: 'play' | 'checkCircle' | 'rotate';
+  icon: 'play' | 'checkCircle';
   ghost?: boolean;
   disabled?: boolean;
   title?: string;

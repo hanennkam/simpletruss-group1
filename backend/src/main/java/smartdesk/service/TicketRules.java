@@ -6,7 +6,7 @@ import smartdesk.model.TicketStatus;
 
 /**
  * Business rule: status moves one step at a time, and COMPLETED is final.
- *   OPEN -> IN_PROGRESS -> COMPLETED, and IN_PROGRESS -> OPEN (reopen)
+ *   OPEN -> IN_PROGRESS -> COMPLETED. Never backward, never skipped, never repeated.
  */
 public final class TicketRules {
     public static final int TITLE_MAX_LENGTH = 100;
@@ -15,7 +15,7 @@ public final class TicketRules {
 
     private static final Map<TicketStatus, List<TicketStatus>> ALLOWED = Map.of(
             TicketStatus.OPEN, List.of(TicketStatus.IN_PROGRESS),
-            TicketStatus.IN_PROGRESS, List.of(TicketStatus.COMPLETED, TicketStatus.OPEN),
+            TicketStatus.IN_PROGRESS, List.of(TicketStatus.COMPLETED),
             TicketStatus.COMPLETED, List.of());
 
     private TicketRules() {}

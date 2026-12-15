@@ -8,6 +8,7 @@
     "dev:demo": "node run.mjs serve --seed",
     "start": "node run.mjs serve",
     "test": "node run.mjs test",
-    "typecheck": "node run.mjs build"
+    "typecheck": "node run.mjs build",
+    "setup": "node run.mjs setup"
   }
 }

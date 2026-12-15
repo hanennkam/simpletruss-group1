@@ -1,7 +1,8 @@
 // Compiles and runs the Java backend. No Maven/Gradle: just javac and java from a JDK 21+.
-//   node run.mjs serve [--seed]   node run.mjs test   node run.mjs build
+//   node run.mjs serve [--seed]   node run.mjs test   node run.mjs build   node run.mjs setup
 import { spawn, spawnSync } from 'node:child_process';
-import { readdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,19 +45,47 @@ function compile(jdk, outDir, files) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
+// The one library the backend uses: the MySQL driver. Downloaded once into lib/ (not committed), checked
+// against the SHA-1 that Maven Central publishes next to it.
+const DRIVER = { version: '26.10.0', dir: 'https://repo1.maven.org/maven2/com/mysql/mysql-connector-j' };
+const driverJar = path.join(root, 'lib', `mysql-connector-j-${DRIVER.version}.jar`);
+
+async function setup() {
+  if (existsSync(driverJar)) return;
+  const url = `${DRIVER.dir}/${DRIVER.version}/mysql-connector-j-${DRIVER.version}.jar`;
+  console.log(`Downloading the MySQL driver (one time): ${url}`);
+  const [jar, sha1] = await Promise.all([fetch(url), fetch(`${url}.sha1`)]);
+  if (!jar.ok || !sha1.ok) throw new Error(`Download failed (${jar.status})`);
+  const bytes = Buffer.from(await jar.arrayBuffer());
+  const expected = (await sha1.text()).trim();
+  if (createHash('sha1').update(bytes).digest('hex') !== expected) throw new Error('Driver checksum does not match');
+  mkdirSync(path.dirname(driverJar), { recursive: true });
+  writeFileSync(driverJar, bytes);
+}
+
 function run(jdk, outDir, mainClass, args) {
-  const child = spawn(jdk.java, ['-cp', path.join(root, outDir), mainClass, ...args], { stdio: 'inherit' });
+  const libDir = path.join(root, 'lib');
+  const jars = existsSync(libDir) ? readdirSync(libDir).filter((f) => f.endsWith('.jar')).map((f) => path.join(libDir, f)) : [];
+  const classpath = [path.join(root, outDir), ...jars].join(path.delimiter);
+  const schema = `-Dsmartdesk.schema=${path.join(root, 'db', 'schema.sql')}`;
+  const child = spawn(jdk.java, [schema, '-cp', classpath, mainClass, ...args], { stdio: 'inherit' });
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
   child.on('exit', (code) => process.exit(code ?? 0));
 }
 
 const [command = 'serve', ...args] = process.argv.slice(2);
 const jdk = findJdk();
-if (command === 'test') {
+if (command === 'setup') {
+  await setup();
+  console.log('MySQL driver is ready');
+} else if (command === 'test') {
   compile(jdk, 'out/test', [...sources('src/main/java'), ...sources('src/test/java')]);
   run(jdk, 'out/test', 'smartdesk.RunTests', args);
 } else {
   compile(jdk, 'out/main', sources('src/main/java'));
-  if (command === 'serve') run(jdk, 'out/main', 'smartdesk.Main', args);
+  if (command === 'serve') {
+    if (process.env.STORAGE !== 'memory') await setup();
+    run(jdk, 'out/main', 'smartdesk.Main', args);
+  }
   else console.log('Java backend compiled');
 }

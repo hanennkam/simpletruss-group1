@@ -203,6 +203,17 @@ final class ApiTests {
                 eq(400, agent.post(url + "/replies", obj("message", "late")).status());
             }
         });
+        test("M7: the category can only be changed while the ticket is Open", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                Session manager = s.as(MANAGER);
+                eq(200, manager.patch(url, obj("category", "FEATURE")).status()); // still Open
+                s.as(AGENT).patch(url, obj("status", "IN_PROGRESS"));
+                eq(400, manager.patch(url, obj("category", "BUG")).status());
+                eq("FEATURE", manager.get(url).get("category"));
+                eq(200, manager.patch(url, obj("assigneeId", "u2")).status()); // assigning is not locked
+            }
+        });
         test("M6: a PATCH with one forbidden field changes nothing", () -> {
             try (var s = new Server()) {
                 String url = s.assignedTicket();

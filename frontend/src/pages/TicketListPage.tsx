@@ -8,10 +8,13 @@ import { ErrorBox, Loading } from '../components/Feedback.tsx';
 import { STATUSES, STATUS_LABEL } from '../utils/labels.ts';
 import { needsTriage } from '../utils/ticket.ts';
 import { Icon } from '../components/Icon.tsx';
+import { PAGE_SIZES, Pagination } from '../components/Pagination.tsx';
+import { DEFAULT_SORT, SORT_LABEL, sortTickets, type Sort, type SortKey } from '../utils/sort.ts';
 import { useAuth } from '../auth/AuthContext.tsx';
 
 type Layout = 'table' | 'cards';
 const LAYOUT_KEY = 'smartdesk-layout';
+const PAGE_SIZE_KEY = 'smartdesk-page-size';
 type Filter = 'ALL' | 'TRIAGE' | TicketStatus;
 
 function view(user: User, scope: 'home' | 'all') {
@@ -55,6 +58,12 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
   const query = (useSearchParams()[0].get('q') ?? '').trim().toLowerCase();
   const [filter, setFilter] = useState<Filter>('ALL');
   const [layout, setLayout] = useState<Layout>(() => (localStorage.getItem(LAYOUT_KEY) === 'cards' ? 'cards' : 'table'));
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(() => {
+    const saved = Number(localStorage.getItem(PAGE_SIZE_KEY));
+    return PAGE_SIZES.includes(saved) ? saved : PAGE_SIZES[0];
+  });
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [team, setTeam] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,6 +93,23 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
     localStorage.setItem(LAYOUT_KEY, next);
   }
 
+  function chooseFilter(next: Filter) {
+    setFilter(next);
+    setPage(1);
+  }
+
+  function choosePageSize(size: number) {
+    setPageSize(size);
+    setPage(1);
+    localStorage.setItem(PAGE_SIZE_KEY, String(size));
+  }
+
+  /** First click sorts ascending, the next click flips it. */
+  function sortBy(key: SortKey) {
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'id' || key === 'time' ? 'desc' : 'asc' }));
+    setPage(1);
+  }
+
   async function assign(ticket: Ticket, assigneeId: string) {
     setAssignError(null);
     try {
@@ -101,7 +127,11 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
   const matches = (t: Ticket, f: Filter) => f === 'ALL' || (f === 'TRIAGE' ? needsTriage(t) : t.status === f);
   // The search narrows the list first, so the tab counts always agree with what the tabs show.
   const found = mine.filter((t) => !query || `${t.id} ${t.title} ${t.reporter.name}`.toLowerCase().includes(query));
-  const shown = found.filter((t) => matches(t, filter));
+  const matching = sortTickets(found.filter((t) => matches(t, filter)), sort);
+  const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+  const current = Math.min(page, pages); // the list can shrink under us, e.g. after a search
+  const shown = matching.slice((current - 1) * pageSize, current * pageSize);
+  const sortKeys: SortKey[] = ['id', 'title', ...new Set(columns.map((c) => (c === 'statusPill' ? 'status' : c)))] as SortKey[];
   const filters: { key: Filter; label: string }[] = [
     { key: 'ALL', label: 'All' },
     ...(manager ? [{ key: 'TRIAGE' as const, label: 'Needs triage' }] : []),
@@ -123,7 +153,7 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
               type="button"
               className={filter === f.key ? 'active' : ''}
               aria-pressed={filter === f.key}
-              onClick={() => setFilter(f.key)}
+              onClick={() => chooseFilter(f.key)}
             >
               {f.label} ({found.filter((t) => matches(t, f.key)).length})
             </button>
@@ -149,14 +179,37 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
 
       {assignError && <ErrorBox message={assignError} />}
 
-      {shown.length === 0 ? (
+      {matching.length === 0 ? (
         <p className="empty">{query ? 'No tickets match your search.' : 'No tickets here.'}</p>
       ) : (
-        layout === 'cards' ? (
-          <TicketCards tickets={shown} columns={columns} team={team} onAssign={manager ? assign : undefined} />
-        ) : (
-          <TicketTable tickets={shown} columns={columns} team={team} onAssign={manager ? assign : undefined} />
-        )
+        <>
+          {layout === 'cards' && (
+            <div className="sort-bar">
+              <label className="muted small">
+                Sort by
+                <select value={sort.key} onChange={(e) => sortBy(e.target.value as SortKey)}>
+                  {sortKeys.map((k) => (
+                    <option key={k} value={k}>{SORT_LABEL[k]}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="btn btn-ghost sort-dir"
+                onClick={() => setSort((s) => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }))}
+                aria-label={`Sorted ${sort.dir === 'asc' ? 'ascending' : 'descending'}. Click to reverse.`}
+              >
+                <span className={`sort-arrow ${sort.dir}`} aria-hidden="true" /> {sort.dir === 'asc' ? 'Ascending' : 'Descending'}
+              </button>
+            </div>
+          )}
+          {layout === 'cards' ? (
+            <TicketCards tickets={shown} columns={columns} team={team} onAssign={manager ? assign : undefined} />
+          ) : (
+            <TicketTable tickets={shown} columns={columns} team={team} onAssign={manager ? assign : undefined} sort={sort} onSort={sortBy} />
+          )}
+          <Pagination total={matching.length} page={current} pageSize={pageSize} onPage={setPage} onPageSize={choosePageSize} />
+        </>
       )}
     </>
   );

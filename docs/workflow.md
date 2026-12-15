@@ -69,13 +69,12 @@ stateDiagram-v2
     [*] --> OPEN
     OPEN --> IN_PROGRESS: start work
     IN_PROGRESS --> COMPLETED: resolve
-    IN_PROGRESS --> OPEN: reopen
     COMPLETED --> [*]
 ```
 
-Any other change (e.g. `OPEN → COMPLETED`, or anything after `COMPLETED`) returns **400 INVALID_TRANSITION**.
+Any other change (e.g. `OPEN → COMPLETED`, `IN_PROGRESS → OPEN`, the same status again, or anything after `COMPLETED`) returns **400 INVALID_TRANSITION**.
 
 ## Decisions
 - **3 roles.** Staff report, read replies and answer on their own tickets; the Manager confirms the category and assigns; IT Support replies and changes status on tickets assigned to them. The backend enforces this (403), not just the UI.
-- **Reopen.** `IN_PROGRESS → OPEN` is allowed; `COMPLETED` is final and locks the ticket.
+- **One way only.** Status goes `OPEN → IN_PROGRESS → COMPLETED`, never backward, skipped or repeated. `COMPLETED` is final and locks the ticket.
 - **AI categories.** The AI suggests Bug / Feature / Question and the Manager has the last word. Uncategorized only when the AI fails.

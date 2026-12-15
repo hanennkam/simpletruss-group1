@@ -20,14 +20,15 @@ import smartdesk.service.TicketRules;
 /** Business rule, AI module, passwords, sessions and the JSON reader/writer. */
 final class UnitTests {
     static void run() {
-        test("status rule allows the three valid moves", () -> {
+        test("status rule allows the two valid moves", () -> {
             check(TicketRules.canTransition(OPEN, IN_PROGRESS), "open -> in progress");
             check(TicketRules.canTransition(IN_PROGRESS, COMPLETED), "in progress -> completed");
-            check(TicketRules.canTransition(IN_PROGRESS, OPEN), "reopen");
         });
         test("status rule rejects everything else", () -> {
             check(!TicketRules.canTransition(OPEN, COMPLETED), "open -> completed");
             check(!TicketRules.canTransition(OPEN, OPEN), "open -> open");
+            check(!TicketRules.canTransition(IN_PROGRESS, OPEN), "in progress -> open (no going back)");
+            check(!TicketRules.canTransition(IN_PROGRESS, IN_PROGRESS), "in progress -> in progress");
             check(!TicketRules.canTransition(COMPLETED, OPEN), "completed -> open");
             check(!TicketRules.canTransition(COMPLETED, IN_PROGRESS), "completed -> in progress");
         });

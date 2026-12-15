@@ -12,3 +12,10 @@ coverage/
 
 # Compiled Java
 backend/out/
+
+# MySQL driver, downloaded by `npm run setup -w backend`
+backend/lib/
+
+# Playwright reports and traces
+e2e/reports/
+e2e/test-results/

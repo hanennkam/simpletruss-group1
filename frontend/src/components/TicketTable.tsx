@@ -6,8 +6,19 @@ import { StatusPill, StatusText } from './StatusDot.tsx';
 import { TypeBadge } from './TypeBadge.tsx';
 import { timeAgo } from '../utils/labels.ts';
 import { categoryMark } from '../utils/ticket.ts';
+import type { Sort, SortKey } from '../utils/sort.ts';
 
 export type Column = 'reporter' | 'category' | 'assignee' | 'status' | 'statusPill' | 'time';
+
+/** Which sort a column header applies. Both status columns sort by status. */
+const SORT_OF: Record<Column, SortKey> = {
+  reporter: 'reporter',
+  category: 'category',
+  assignee: 'assignee',
+  status: 'status',
+  statusPill: 'status',
+  time: 'time',
+};
 
 const HEAD: Record<Column, string> = {
   reporter: 'Reporter',
@@ -24,6 +35,23 @@ interface Props {
   team: User[];
   /** Given to managers only: assign straight from the list. */
   onAssign?: (ticket: Ticket, assigneeId: string) => void;
+}
+
+interface TableProps extends Props {
+  sort: Sort;
+  onSort: (key: SortKey) => void;
+}
+
+function SortHead({ label, k, sort, onSort }: { label: string; k: SortKey; sort: Sort; onSort: (key: SortKey) => void }) {
+  const on = sort.key === k;
+  return (
+    <th aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className={`sort-btn${on ? ' on' : ''}`} onClick={() => onSort(k)}>
+        {label}
+        <span className={`sort-arrow ${on ? sort.dir : ''}`} aria-hidden="true" />
+      </button>
+    </th>
+  );
 }
 
 function Cell({ t, column, team, onAssign }: { t: Ticket; column: Column; team: User[]; onAssign?: Props['onAssign'] }) {
@@ -79,17 +107,17 @@ function Title({ t }: { t: Ticket }) {
   );
 }
 
-export function TicketTable({ tickets, columns, team, onAssign }: Props) {
+export function TicketTable({ tickets, columns, team, onAssign, sort, onSort }: TableProps) {
   const navigate = useNavigate();
   return (
     <div className="card table-card">
       <table className="tickets">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Title</th>
+            <SortHead label="ID" k="id" sort={sort} onSort={onSort} />
+            <SortHead label="Title" k="title" sort={sort} onSort={onSort} />
             {columns.map((c) => (
-              <th key={c}>{HEAD[c]}</th>
+              <SortHead key={c} label={HEAD[c]} k={SORT_OF[c]} sort={sort} onSort={onSort} />
             ))}
           </tr>
         </thead>

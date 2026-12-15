@@ -51,7 +51,7 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 | replies | `{ id, author, message, createdAt }[]` | the conversation, oldest first; `author.role` says who wrote it |
 | createdAt / statusChangedAt / updatedAt | ISO string | |
 
-**User:** `{ id, name, email, role }`, never includes the password
+**User:** `{ id, name, email, role }`, never includes the password. `id` is text, e.g. `"6"` (the `user_id` in MySQL)
 
 **AiResult:** `{ type: BUG | FEATURE | QUESTION | UNCATEGORIZED, source: "ai" | "fallback" }`
 
@@ -83,6 +83,7 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 ```
 
 A `COMPLETED` ticket is locked: no more category, assignee, status or replies.
+The category can only be changed while the ticket is `OPEN` (400 once work has started).
 
 ## Business rule: status transitions
 
