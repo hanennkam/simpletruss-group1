@@ -21,6 +21,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response<ApiError
     res.status(err.status).json({ error: { code: err.code, message: err.message } });
     return;
   }
+  // Malformed JSON body (thrown by express.json())
+  if ((err as { type?: string })?.type === 'entity.parse.failed') {
+    res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Request body is not valid JSON' } });
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } });
 }

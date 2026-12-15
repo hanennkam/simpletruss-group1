@@ -1,9 +1,14 @@
 import { Router } from 'express';
-import { ticketController } from '../controllers/ticket.controller.ts';
+import { createTicketController } from '../controllers/ticket.controller.ts';
+import type { TicketService } from '../services/ticket.service.ts';
 
 // Endpoints follow docs/api-contract.md
-export const ticketRouter = Router();
-ticketRouter.get('/', ticketController.list);
-ticketRouter.get('/:id', ticketController.getById);
-ticketRouter.post('/', ticketController.create);
-ticketRouter.patch('/:id', ticketController.update);
+export function createTicketRouter(service: TicketService) {
+  const controller = createTicketController(service);
+  const router = Router();
+  router.get('/', controller.list);
+  router.get('/:id', controller.getById);
+  router.post('/', controller.create);
+  router.patch('/:id', controller.update);
+  return router;
+}

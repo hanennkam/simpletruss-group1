@@ -34,10 +34,16 @@ npm run dev
 - Frontend: http://localhost:5173 (shows "Backend: ok" when connected)
 - Backend: http://localhost:3001/api/health
 
+To demo what happens when the AI fails, start the backend with the AI switched off:
+
+```bash
+AI_MODE=fail npm run dev:backend
+```
+
 Other commands:
 
 ```bash
-npm test            # backend API tests
+npm test            # backend unit + API tests
 npm run typecheck   # type-check backend + frontend
 ```
 
@@ -59,7 +65,7 @@ frontend/src/
 docs/                        API contract, architecture, test cases, team roles
 ```
 
-`GET /api/users` is a complete example of the layering. Copy its pattern for tickets.
+The ticket API follows the same layering: `ticket.routes` → `ticket.controller` → `ticket.service` (+ `ticket.rules`) → `ticket.repository`, with the AI module injected into the service.
 
 ## Team workflow
 1. **Contract first.** Agree on `docs/api-contract.md` before coding. Change the contract, then `shared/`, then the code.

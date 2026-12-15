@@ -1,18 +1,22 @@
 import type { Request, Response } from 'express';
-import { AppError } from '../middleware/errorHandler.ts';
+import type { TicketService } from '../services/ticket.service.ts';
 
-// TODO (Backend A): call ticketService and return the shapes in docs/api-contract.md
-export const ticketController = {
-  list(_req: Request, _res: Response) {
-    throw new AppError(501, 'NOT_IMPLEMENTED', 'GET /api/tickets not implemented yet');
-  },
-  getById(_req: Request, _res: Response) {
-    throw new AppError(501, 'NOT_IMPLEMENTED', 'GET /api/tickets/:id not implemented yet');
-  },
-  create(_req: Request, _res: Response) {
-    throw new AppError(501, 'NOT_IMPLEMENTED', 'POST /api/tickets not implemented yet');
-  },
-  update(_req: Request, _res: Response) {
-    throw new AppError(501, 'NOT_IMPLEMENTED', 'PATCH /api/tickets/:id not implemented yet');
-  },
-};
+// Controller = HTTP only: read request, call service, send response.
+// Errors thrown by the service (AppError) are turned into JSON by the error handler.
+export function createTicketController(service: TicketService) {
+  return {
+    list(_req: Request, res: Response) {
+      res.json(service.listTickets());
+    },
+    getById(req: Request<{ id: string }>, res: Response) {
+      res.json(service.getTicket(req.params.id));
+    },
+    async create(req: Request, res: Response) {
+      const ticket = await service.createTicket(req.body ?? {});
+      res.status(201).json(ticket);
+    },
+    update(req: Request<{ id: string }>, res: Response) {
+      res.json(service.updateTicket(req.params.id, req.body ?? {}));
+    },
+  };
+}
