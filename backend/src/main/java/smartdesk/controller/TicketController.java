@@ -24,6 +24,10 @@ public final class TicketController {
         return Response.created(service.createTicket(request.body(), request.user()));
     }
 
+    public Response classify(Request request) {
+        return Response.ok(service.previewCategory(request.body(), request.user()));
+    }
+
     public Response reply(Request request) {
         return Response.created(service.addReply(request.param("id"), request.body(), request.user()));
     }

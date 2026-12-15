@@ -43,8 +43,8 @@ export function LoginPage() {
   return (
     <form className="card card-pad auth-card" onSubmit={onSubmit} noValidate>
       <span className="auth-icon"><Icon name="sparkle" /></span>
-      <h1>Log in to SmartDesk</h1>
-      <p className="muted">Report IT issues and track them until they are solved.</p>
+      <h1>Sign in to SmartDesk</h1>
+      <p className="muted">Enter your work email and password to continue.</p>
 
       <div className="field">
         <label className="field-head" htmlFor="email">Email</label>
@@ -57,7 +57,7 @@ export function LoginPage() {
       {error && <ErrorBox message={error} />}
 
       <button className="btn btn-lg auth-submit" type="submit" disabled={submitting}>
-        {submitting ? 'Logging in…' : 'Log in'}
+        {submitting ? 'Signing in…' : 'Sign in'}
       </button>
       <p className="auth-alt muted">
         New here? <Link to="/register">Create a staff account</Link>

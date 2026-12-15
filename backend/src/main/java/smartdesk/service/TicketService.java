@@ -67,6 +67,17 @@ public final class TicketService {
         return tickets.save(Ticket.open(tickets.nextId(), title, description, actor, aiResult, Timestamps.now()));
     }
 
+    /** What the AI would say for a draft, so staff see it while typing. Nothing is saved. */
+    public AiResult previewCategory(Map<String, Object> input, User actor) {
+        if (!TicketPermissions.canCreate(actor)) throw ApiException.forbidden("Only staff can report new issues");
+        String title = requireText(input.get("title"), "title", TicketRules.TITLE_MAX_LENGTH);
+        String description = input.get("description") instanceof String text ? text.strip() : "";
+        if (description.length() > TicketRules.DESCRIPTION_MAX_LENGTH) {
+            throw ApiException.validation("description is too long");
+        }
+        return SafeClassifier.classify(classifier, title, description, aiTimeout);
+    }
+
     /**
      * Fields: category and assigneeId (manager), status (assigned IT support). If any field is not
      * allowed or not valid, nothing changes. Synchronized so two updates can't overwrite each other.

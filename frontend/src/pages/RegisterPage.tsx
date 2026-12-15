@@ -57,7 +57,7 @@ export function RegisterPage() {
         {submitting ? 'Creating…' : 'Create account'}
       </button>
       <p className="auth-alt muted">
-        Already have an account? <Link to="/login">Log in</Link>
+        Already have an account? <Link to="/login">Sign in</Link>
       </p>
     </form>
   );

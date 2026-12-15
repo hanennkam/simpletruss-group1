@@ -14,6 +14,7 @@ Automated in `backend/src/test/java/smartdesk/ApiTests.java` (run `npm test`). T
 | A6 | Completed is final | PATCH COMPLETED → OPEN | 400 INVALID_TRANSITION | ✅ auto |
 | A7 | Assign | manager: PATCH `{ assigneeId: "u1" }` | 200, assignee set | ✅ auto |
 | A8 | Unknown ticket | GET /tickets/does-not-exist | 404 NOT_FOUND | ✅ auto |
+| A10 | AI preview | staff: POST /tickets/classify | 200, type returned, no ticket saved; manager → 403 | ✅ auto |
 | A9 | AI fallback | force classifier error, POST /tickets | 201, UNCATEGORIZED, manager can set category | ✅ auto |
 
 ## Roles and permissions

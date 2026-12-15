@@ -1,7 +1,14 @@
 // Small inline icon set (Lucide-style strokes) so the app needs no icon dependency.
 const PATHS = {
   sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z',
-  board: 'M4 4h6v16H4zM14 4h6v9h-6z',
+  list: 'M5 4h14v16H5zM9 9h6M9 13h6',
+  inbox: 'M5 4h14v16H5zM5 13h4l1.5 2h3L15 13h4',
+  userCheck: 'M5 4h14v16H5zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8.5 16a3.5 3.5 0 0 1 7 0',
+  chart: 'M6 20V11M12 20V5M18 20v-6',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
+  chevron: 'M6 9l6 6 6-6',
+  logOut: 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
+  send: 'M5 12l-2 8 18-8L3 4l2 8zM5 12h7',
   plus: 'M12 5v14M5 12h14',
   plusCircle: 'M12 8v8M8 12h8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',

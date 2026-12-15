@@ -1,25 +1,39 @@
 import { type FormEvent, useState } from 'react';
-import type { Ticket, User } from '@app/shared';
-import { Avatar } from './Avatar.tsx';
+import type { Ticket } from '@app/shared';
 import { ErrorBox } from './Feedback.tsx';
-import { timeAgo } from '../utils/labels.ts';
-import { canWorkOn } from '../utils/ticket.ts';
-
-interface Props {
-  ticket: Ticket;
-  user: User;
-  /** Sends a reply; rejects with the backend's message if it is not allowed. */
-  onSend: (message: string) => Promise<void>;
-}
+import { formatDateTime } from '../utils/labels.ts';
 
 const MAX = 2000;
 
-/** Messages from IT support. Only the assigned person gets the reply box. */
-export function Replies({ ticket, user, onSend }: Props) {
+/** Messages from IT Support, shown under the timeline. */
+export function ReplyList({ ticket }: { ticket: Ticket }) {
+  return (
+    <div className="updates">
+      <h3>IT Support updates</h3>
+      {ticket.replies.length === 0 ? (
+        <p className="muted">No reply from IT Support yet.</p>
+      ) : (
+        <ul>
+          {ticket.replies.map((r) => (
+            <li key={r.id}>
+              <p className="update-head">
+                <strong>{r.author.name} · IT Support</strong>
+                <span className="mono muted">{formatDateTime(r.createdAt)}</span>
+              </p>
+              <p className="desc">{r.message}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Reply box for the assigned person. onSend rejects with the backend's message if not allowed. */
+export function ReplyForm({ reporter, onSend }: { reporter: string; onSend: (message: string) => Promise<void> }) {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canReply = canWorkOn(user, ticket) && ticket.status !== 'COMPLETED';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -39,47 +53,24 @@ export function Replies({ ticket, user, onSend }: Props) {
   return (
     <section className="card card-pad">
       <div className="card-title">
-        <h2>Replies</h2>
-        <span className="count">{ticket.replies.length}</span>
+        <h2>Progress update</h2>
+        <span className="muted small">Seen by {reporter}</span>
       </div>
-
-      {ticket.replies.length === 0 ? (
-        <p className="muted">{user.role === 'STAFF' ? 'No reply from IT support yet.' : 'No replies yet.'}</p>
-      ) : (
-        <ul className="thread">
-          {ticket.replies.map((r) => (
-            <li key={r.id}>
-              <Avatar user={r.author} large />
-              <div>
-                <p className="thread-head">
-                  <strong>{r.author.name}</strong> <span className="muted">IT Support · {timeAgo(r.createdAt)}</span>
-                </p>
-                <p className="desc">{r.message}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {canReply && (
-        <form className="reply-form" onSubmit={submit} noValidate>
-          <label className="sr-only" htmlFor="reply">Reply to {ticket.reporter.name}</label>
-          <textarea
-            id="reply"
-            rows={3}
-            maxLength={MAX}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={`Reply to ${ticket.reporter.name}…`}
-          />
-          {error && <ErrorBox message={error} />}
-          <div className="reply-actions">
-            <button type="submit" className="btn" disabled={sending}>
-              {sending ? 'Sending…' : 'Send reply'}
-            </button>
-          </div>
-        </form>
-      )}
+      <form onSubmit={submit} noValidate>
+        <label className="sr-only" htmlFor="reply">Reply to {reporter}</label>
+        <textarea
+          id="reply"
+          rows={3}
+          maxLength={MAX}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Add troubleshooting notes or final resolution details…"
+        />
+        {error && <ErrorBox message={error} />}
+        <button type="submit" className="btn btn-ghost btn-lg reply-send" disabled={sending}>
+          {sending ? 'Sending…' : 'Send reply'}
+        </button>
+      </form>
     </section>
   );
 }

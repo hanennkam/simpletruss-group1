@@ -100,6 +100,19 @@ final class ApiTests {
                 eq(List.of(second, first), ids);
             }
         });
+        test("A10: staff preview the AI category without creating a ticket", () -> {
+            try (var s = new Server()) {
+                Reply r = s.as(STAFF).post("/api/tickets/classify", obj("title", "Laptop screen is broken"));
+                eq(200, r.status());
+                eq("BUG", r.get("type"));
+                eq("ai", r.get("source"));
+                eq(403, s.as(MANAGER).post("/api/tickets/classify", obj("title", "x")).status());
+                eq(400, s.as(STAFF).post("/api/tickets/classify", obj("title", " ")).status());
+                Reply list = s.as(STAFF).get("/api/tickets");
+                eq("[]", String.valueOf(list.body()));
+            }
+        });
+
         test("A9: the ticket is still created when the AI fails, and the manager picks the category", () -> {
             try (var s = new Server(new FailingClassifier())) {
                 Reply r = s.as(STAFF).post("/api/tickets", VALID);

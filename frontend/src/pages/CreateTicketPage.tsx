@@ -1,6 +1,6 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Ticket } from '@app/shared';
+import type { AiResult, Ticket } from '@app/shared';
 import { ticketsApi } from '../api/tickets.ts';
 import { ErrorBox } from '../components/Feedback.tsx';
 import { TypeBadge } from '../components/TypeBadge.tsx';
@@ -9,13 +9,27 @@ import { TYPE_LABEL } from '../utils/labels.ts';
 
 const TITLE_MAX = 100;
 
-const TYPE_GUIDE = [
-  { type: 'BUG', text: 'Something is broken or not working.' },
-  { type: 'FEATURE', text: 'A request for something new: software, access or equipment.' },
-  { type: 'QUESTION', text: 'How-to or information you need.' },
-] as const;
+/** What the AI says about the draft, asked shortly after the user stops typing. */
+function useSuggestion(title: string, description: string) {
+  const [suggestion, setSuggestion] = useState<AiResult | null>(null);
+  useEffect(() => {
+    if (title.trim().length < 4) return setSuggestion(null);
+    let stale = false;
+    const timer = setTimeout(() => {
+      ticketsApi
+        .classify({ title, description })
+        .then((ai) => !stale && setSuggestion(ai))
+        .catch(() => !stale && setSuggestion(null));
+    }, 500);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [title, description]);
+  return suggestion;
+}
 
-// Report issue: title + description. After submit, show what the AI decided.
+// Submit ticket: title + description, with the AI suggestion alongside.
 export function CreateTicketPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -23,6 +37,7 @@ export function CreateTicketPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Ticket | null>(null);
+  const suggestion = useSuggestion(title, description);
 
   const titleError = touched && !title.trim() ? 'Please enter a title before submitting.' : null;
   const descError = touched && !description.trim() ? 'Please describe the problem.' : null;
@@ -68,12 +83,12 @@ export function CreateTicketPage() {
           <p className="muted">
             {fallback
               ? 'The AI could not classify this ticket, so it was saved as Uncategorized. The manager will pick the category.'
-              : 'The manager will check the category and assign it to IT support.'}
+              : 'The manager will check the category and assign it to IT Support.'}
           </p>
         </div>
-        <div className="actions" style={{ justifyContent: 'flex-start' }}>
+        <div className="actions start">
           <Link className="btn" to={`/tickets/${created.id}`}>View ticket</Link>
-          <button type="button" className="btn btn-ghost" onClick={reset}>Report another</button>
+          <button type="button" className="btn btn-ghost" onClick={reset}>Submit another</button>
           <Link className="btn btn-ghost" to="/">My tickets</Link>
         </div>
       </div>
@@ -81,18 +96,17 @@ export function CreateTicketPage() {
   }
 
   return (
-    <>
+    <div className="form-wrap">
       <div className="crumbs">
         <Link to="/" className="back">
           <Icon name="arrowLeft" size={14} /> My tickets
         </Link>
+        <h1>Submit ticket</h1>
       </div>
       <div className="form-layout">
         <form className="card card-pad" onSubmit={onSubmit} noValidate>
-          <h1>Report an issue</h1>
-          <p className="muted" style={{ marginTop: 4 }}>
-            Describe the problem in plain words. SmartDesk AI classifies it automatically.
-          </p>
+          <h2>What do you need help with?</h2>
+          <p className="muted form-intro">Describe your issue. SmartDesk AI suggests the type automatically.</p>
 
           <div className="field">
             <label className="field-head" htmlFor="title">
@@ -145,34 +159,37 @@ export function CreateTicketPage() {
           <div className="actions">
             <Link className="btn btn-ghost" to="/">Cancel</Link>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? 'Classifying…' : 'Submit issue'}
+              <Icon name="send" size={14} /> {submitting ? 'Classifying…' : 'Submit ticket'}
             </button>
           </div>
         </form>
 
-        <aside className="card card-pad ai-card" aria-label="How AI classifies your issue">
+        <aside className="card card-pad ai-card" aria-live="polite">
           <div className="card-title">
             <h2 className="ai-title">
-              <Icon name="sparkle" /> AI triage
+              <Icon name="sparkle" /> AI suggestion
             </h2>
+            <span className="tag">Live</span>
           </div>
-          <p className="muted" style={{ marginBottom: 14, fontSize: 13 }}>
-            When you submit, the AI reads your issue and tags it as one of:
-          </p>
-          <div className="type-guide">
-            {TYPE_GUIDE.map((g) => (
-              <div key={g.type} className="type-guide-row">
-                <TypeBadge type={g.type} mark="ai" />
-                {g.text}
-              </div>
-            ))}
+          <div className="suggestion">
+            {!suggestion ? (
+              <p className="muted">Start typing a title to see the suggested type.</p>
+            ) : suggestion.source !== 'ai' ? (
+              <p className="muted">The AI is unavailable right now. You can still submit.</p>
+            ) : (
+              <>
+                <span className="muted small">Suggested type</span>
+                <TypeBadge type={suggestion.type} mark="ai" />
+                <p className="muted small">The manager confirms or changes it.</p>
+              </>
+            )}
           </div>
-          <p className="note" style={{ display: 'flex', gap: 8 }}>
+          <p className="note">
             <Icon name="info" size={14} />
-            <span>If the AI is unavailable, the ticket is still saved as Uncategorized.</span>
+            <span>If the AI fails, the ticket is saved as <strong>Uncategorized</strong>.</span>
           </p>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

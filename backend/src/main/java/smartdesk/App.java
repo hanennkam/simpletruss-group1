@@ -66,6 +66,7 @@ public final class App {
         router.get("/api/users", loggedIn(onlyRoles(users::list, Role.MANAGER)));
         router.get("/api/tickets", loggedIn(tickets::list));
         router.post("/api/tickets", loggedIn(tickets::create));
+        router.post("/api/tickets/classify", loggedIn(tickets::classify));
         router.get("/api/tickets/:id", loggedIn(tickets::get));
         router.patch("/api/tickets/:id", loggedIn(tickets::update));
         router.post("/api/tickets/:id/replies", loggedIn(tickets::reply));

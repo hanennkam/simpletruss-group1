@@ -1,31 +1,44 @@
-import type { Ticket, TicketStatus } from '@app/shared';
-import { STATUSES, STATUS_LABEL, formatDateTime } from '../utils/labels.ts';
+import type { Ticket } from '@app/shared';
+import { TYPE_LABEL, formatDateTime } from '../utils/labels.ts';
 
-// Built from the current status: we store when the ticket was created and when its status
-// last changed, not a full history.
+// Built from the current ticket: we store when it was created and when its status last
+// changed, not a full history.
 export function Timeline({ ticket }: { ticket: Ticket }) {
-  const reachedIndex = STATUSES.indexOf(ticket.status);
-  const text: Record<TicketStatus, string> = {
-    OPEN: ticket.assignee ? `Assigned to ${ticket.assignee.name}` : 'Waiting for the manager to assign',
-    IN_PROGRESS: ticket.assignee ? `${ticket.assignee.name} works on it` : 'IT support works on it',
-    COMPLETED: 'Issue resolved',
-  };
+  const { status, assignee, aiResult } = ticket;
+  const started = status !== 'OPEN';
+  const done = status === 'COMPLETED';
   const steps = [
-    { key: 'CREATED', title: 'Created', text: `Reported by ${ticket.reporter.name}`, reached: true, current: false, time: ticket.createdAt },
-    ...STATUSES.map((status, i) => ({
-      key: status,
-      title: STATUS_LABEL[status],
-      text: text[status],
-      reached: i <= reachedIndex,
-      current: i === reachedIndex,
-      time: i === reachedIndex ? ticket.statusChangedAt : null,
-    })),
+    {
+      title: 'Submitted',
+      text: `Submitted by ${ticket.reporter.name} · ${aiResult.source === 'ai' ? `AI suggested ${TYPE_LABEL[aiResult.type]}` : 'AI was unavailable'}`,
+      reached: true,
+      time: ticket.createdAt,
+    },
+    {
+      title: assignee ? `Assigned to ${assignee.name} (IT Support)` : 'Assignment',
+      text: assignee ? 'Routed by the manager' : 'Waiting for the manager to assign IT Support',
+      reached: !!assignee,
+      time: null,
+    },
+    {
+      title: 'In Progress',
+      text: started ? `${assignee?.name ?? 'IT Support'} started work` : 'Starts when IT Support begins work',
+      reached: started,
+      time: status === 'IN_PROGRESS' ? ticket.statusChangedAt : null,
+    },
+    {
+      title: 'Completed',
+      text: done ? 'Issue resolved' : 'Pending resolution',
+      reached: done,
+      time: done ? ticket.statusChangedAt : null,
+    },
   ];
+  const current = steps.map((s) => s.reached).lastIndexOf(true);
 
   return (
     <ol className="timeline">
-      {steps.map((s) => (
-        <li key={s.key} className={`${s.reached ? 'reached' : ''} ${s.current ? 'current' : ''}`}>
+      {steps.map((s, i) => (
+        <li key={i} className={`${s.reached ? 'reached' : ''} ${i === current ? `current current-${status.toLowerCase()}` : ''}`}>
           <span className="tl-dot" />
           <div className={s.reached ? '' : 'pending'}>
             <h3>{s.title}</h3>

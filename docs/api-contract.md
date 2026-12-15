@@ -30,6 +30,7 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 | GET | `/tickets` | none | 200 `Ticket[]` (STAFF: own only) | 401 |
 | GET | `/tickets/:id` | none | 200 `Ticket` | 401, 403 (STAFF, not own), 404 |
 | POST | `/tickets` | `{ title, description }` | 201 `Ticket`, reporter = you | 400, 401, 403 unless STAFF |
+| POST | `/tickets/classify` | `{ title, description? }` | 200 `AiResult`, nothing is saved | 400, 401, 403 unless STAFF |
 | PATCH | `/tickets/:id` | `{ status?, category?, assigneeId? }` | 200 `Ticket` | 400, 401, 403, 404 |
 | POST | `/tickets/:id/replies` | `{ message }` (1–2000 chars) | 201 `Ticket` | 400, 401, 403, 404 |
 
