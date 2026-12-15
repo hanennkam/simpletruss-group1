@@ -38,11 +38,28 @@ public final class SafeClassifier {
         System.err.println("[ai] classification failed, using fallback: " + reason);
     }
 
-    /** AI_MODE=fail simulates an AI outage for the demo. Default: rule-based. */
+    /**
+     * AI_MODE=fail simulates an AI outage for the demo.
+     * AI_MODE=claude asks Claude (needs ANTHROPIC_API_KEY) and uses the keyword rules whenever Claude fails.
+     * Default: the keyword rules only, nothing leaves this computer.
+     */
     public static AiClassifier fromEnv(String aiMode) {
         if ("fail".equals(aiMode)) {
             System.err.println("[ai] AI_MODE=fail: every classification will fall back to UNCATEGORIZED");
             return new FailingClassifier();
+        }
+        if ("claude".equals(aiMode)) {
+            String key = System.getenv("ANTHROPIC_API_KEY");
+            if (key == null || key.isBlank()) {
+                System.err.println("[ai] AI_MODE=claude but ANTHROPIC_API_KEY is not set: using the keyword rules");
+                return new RuleBasedClassifier();
+            }
+            String model = System.getenv().getOrDefault("ANTHROPIC_MODEL", ClaudeClassifier.DEFAULT_MODEL);
+            String base = System.getenv().getOrDefault("ANTHROPIC_BASE_URL", "https://api.anthropic.com");
+            System.out.println("[ai] classifying with " + model + " (keyword rules if it fails). Ticket text is sent to " + base);
+            // The request stops before the 2 s limit, so the keyword rules still have time to answer.
+            var transport = new AnthropicHttp(base, key, Duration.ofMillis(1500));
+            return new FallbackClassifier(new ClaudeClassifier(transport, model), new RuleBasedClassifier());
         }
         return new RuleBasedClassifier();
     }

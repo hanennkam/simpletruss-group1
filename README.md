@@ -57,6 +57,19 @@ npm run demo
 
 The demo replaces all tickets with the sample ones each time it starts (accounts people registered are kept). `npm run dev` keeps whatever is in the database. Logins (sessions) are in memory, so everyone is logged out when the backend restarts.
 
+### AI classification
+
+By default the category comes from keyword rules inside the backend. Nothing leaves your computer and it needs no key.
+
+To let **Claude Haiku** classify instead, with the keyword rules as the safety net:
+
+```bash
+export ANTHROPIC_API_KEY=your-key   # never commit this
+AI_MODE=claude npm run dev
+```
+
+Optional: `ANTHROPIC_MODEL` (default `claude-haiku-5-5`). If Claude fails, is slower than about 1.5 s, or gives an unusable answer, the keyword rules answer instead. If both fail, the ticket is saved as Uncategorized. With `AI_MODE=claude` the ticket title and description are sent to Anthropic.
+
 To demo what happens when the AI fails, start the backend with the AI switched off:
 
 ```bash

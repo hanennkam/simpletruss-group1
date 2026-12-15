@@ -23,6 +23,7 @@ Browser (React)  →  /api (Vite proxy)  →  Java backend (JDK HttpServer)
 | Tests | API tests, test cases, walkthrough | Tester |
 
 ## Key design decisions / trade-offs
+- **AI behind an interface, Claude optional.** `AiClassifier` has three implementations: keyword rules (default), Claude Haiku (`AI_MODE=claude`, plain JDK HTTP, no SDK) and a failing one for demos. `FallbackClassifier` tries Claude first and the rules second, and `SafeClassifier` adds the 2 s limit and the Uncategorized last resort. Claude's answer must be exactly Bug, Feature or Question, so text inside a ticket cannot invent a category.
 - **MySQL through plain JDBC**: no ORM or framework. The service only knows the `TicketRepository` / `UserRepository` interfaces, so the tests use in-memory versions and the app uses the MySQL ones. Design: [database.md](database.md).
 - **AI behind an interface**: the UI never contains AI logic; a failing AI never blocks ticket creation.
 - **Role checks in the service layer** (`TicketPermissions.java`), not only in the UI: Staff calling the API directly still get 403.
