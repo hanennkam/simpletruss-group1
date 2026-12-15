@@ -23,6 +23,7 @@ sequenceDiagram
     Manager->>App: Confirm or change the category
     Manager->>App: Assign an IT Support member
     IT->>App: Reply to the reporter
+    Staff->>App: Reply back to IT Support
     IT->>App: Start work, then Resolve
     App-->>Staff: Sees the reply and Completed status
 ```
@@ -44,7 +45,7 @@ flowchart LR
         R(Reply)
         S(Update status)
     end
-    Staff --- C & V
+    Staff --- C & V & R
     Manager --- V & F & A
     IT --- V & R & S
     C -. include .-> K
@@ -58,7 +59,7 @@ flowchart LR
 | View tickets and replies | Staff (own), Manager, IT Support | `GET /api/tickets`, `GET /api/tickets/:id` | Frontend · Backend A |
 | Confirm or change category | Manager | `PATCH /api/tickets/:id` | Frontend · Backend B |
 | Assign ticket | Manager | `GET /api/users`, `PATCH /api/tickets/:id` | Frontend · Backend A/B |
-| Reply | Assigned IT Support | `POST /api/tickets/:id/replies` | Frontend · Backend A |
+| Reply | Reporter (Staff), assigned IT Support | `POST /api/tickets/:id/replies` | Frontend · Backend A |
 | Update status | Assigned IT Support | `PATCH /api/tickets/:id` | Frontend · Backend A |
 
 ## Status rule
@@ -75,6 +76,6 @@ stateDiagram-v2
 Any other change (e.g. `OPEN → COMPLETED`, or anything after `COMPLETED`) returns **400 INVALID_TRANSITION**.
 
 ## Decisions
-- **3 roles.** Staff report and read replies; the Manager confirms the category and assigns; IT Support replies and changes status on tickets assigned to them. The backend enforces this (403), not just the UI.
+- **3 roles.** Staff report, read replies and answer on their own tickets; the Manager confirms the category and assigns; IT Support replies and changes status on tickets assigned to them. The backend enforces this (403), not just the UI.
 - **Reopen.** `IN_PROGRESS → OPEN` is allowed; `COMPLETED` is final and locks the ticket.
 - **AI categories.** The AI suggests Bug / Feature / Question and the Manager has the last word. Uncategorized only when the AI fails.

@@ -125,11 +125,11 @@ public final class TicketService {
         return tickets.save(updated);
     }
 
-    /** Field: message. Only the assigned IT support member can reply; the reporter reads it. */
+    /** Field: message. The reporter and the assigned IT support member talk here. */
     public synchronized Ticket addReply(String id, Map<String, Object> input, User actor) {
         Ticket ticket = getTicket(id, actor);
-        if (!TicketPermissions.canWorkOn(actor, ticket)) {
-            throw ApiException.forbidden("Only the assigned IT support member can reply");
+        if (!TicketPermissions.canReply(actor, ticket)) {
+            throw ApiException.forbidden("Only the reporter and the assigned IT support member can reply");
         }
         if (ticket.status() == TicketStatus.COMPLETED) throw ApiException.validation("Completed tickets are locked");
         String message = requireText(input.get("message"), "message", TicketRules.REPLY_MAX_LENGTH);

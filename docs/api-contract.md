@@ -6,11 +6,11 @@ Base URL: `/api` · JSON in, JSON out · Types: `shared/src/index.ts` (frontend)
 Every endpoint except `/health`, `/auth/login` and `/auth/register` needs `Authorization: Bearer <token>`.
 Missing, unknown or expired token → **401 UNAUTHORIZED**. Sessions last 8 hours and are in memory (a restart logs everyone out).
 
-| Role | Who | Create ticket | See tickets | Confirm category, assign | Reply, change status |
+| Role | Who | Create ticket | See tickets | Confirm category, assign | Reply · change status |
 |---|---|---|---|---|---|
-| `STAFF` | Any employee | ✓ | own (with replies) | ✗ | ✗ |
+| `STAFF` | Any employee | ✓ | own (with replies) | ✗ | reply on own tickets |
 | `MANAGER` | Team manager | ✗ | all | ✓ | ✗ |
-| `AGENT` | IT support | ✗ | all | ✗ | tickets assigned to them |
+| `AGENT` | IT support | ✗ | all | ✗ | reply and status on tickets assigned to them |
 
 Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. Registration always creates `STAFF`.
 
@@ -32,7 +32,7 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 | POST | `/tickets` | `{ title, description }` | 201 `Ticket`, reporter = you | 400, 401, 403 unless STAFF |
 | POST | `/tickets/classify` | `{ title, description? }` | 200 `AiResult`, nothing is saved | 400, 401, 403 unless STAFF |
 | PATCH | `/tickets/:id` | `{ status?, category?, assigneeId? }` | 200 `Ticket` | 400, 401, 403, 404 |
-| POST | `/tickets/:id/replies` | `{ message }` (1–2000 chars) | 201 `Ticket` | 400, 401, 403, 404 |
+| POST | `/tickets/:id/replies` | `{ message }` (1–2000 chars) | 201 `Ticket` | 400 (also completed ticket), 401, 403, 404 |
 
 ## Models
 
@@ -48,7 +48,7 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 | reporter | `User` | the logged-in user who created it |
 | assignee | `User` \| null | must have role `AGENT` |
 | aiResult | `AiResult` | what the AI said on create; never overwritten |
-| replies | `{ id, author, message, createdAt }[]` | from IT support, oldest first |
+| replies | `{ id, author, message, createdAt }[]` | the conversation, oldest first; `author.role` says who wrote it |
 | createdAt / statusChangedAt / updatedAt | ISO string | |
 
 **User:** `{ id, name, email, role }`, never includes the password
@@ -77,7 +77,7 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 { "status": "IN_PROGRESS" }     // the assigned IT support
 ```
 
-`POST /tickets/:id/replies` (the assigned IT support)
+`POST /tickets/:id/replies` (the reporter, or the assigned IT support)
 ```json
 { "message": "Please restart your laptop." }
 ```

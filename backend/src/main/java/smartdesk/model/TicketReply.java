@@ -1,4 +1,4 @@
 package smartdesk.model;
 
-/** A message from IT support on a ticket. The reporter can read it. */
+/** A message on a ticket, from the reporter or from the assigned IT support member (see author.role). */
 public record TicketReply(String id, User author, String message, String createdAt) {}
