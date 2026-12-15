@@ -103,6 +103,9 @@ public final class TicketService {
         if ((hasCategory || hasAssignee) && ticket.status() == TicketStatus.COMPLETED) {
             throw ApiException.validation("Completed tickets are locked");
         }
+        if (hasCategory && ticket.status() != TicketStatus.OPEN) {
+            throw ApiException.validation("The category can only be changed while the ticket is Open");
+        }
 
         String now = Timestamps.now();
         Ticket updated = ticket;

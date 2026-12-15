@@ -46,7 +46,7 @@ All demo accounts use the password `smartdesk123` (set in `backend/src/main/java
 | Name | Email | Role | Can do |
 |---|---|---|---|
 | Liam, Priya | liam@ / priya@smartdesk.test | Staff | Report issues, see own tickets, reply to IT Support |
-| Maya | maya@smartdesk.test | Manager | See all, confirm or change category, assign |
+| Maya | maya@smartdesk.test | Manager | See all, confirm or change category (only while Open), assign |
 | Aisyah, Daniel, Mei Ling, Ravi | aisyah@ / daniel@ / meiling@ / ravi@smartdesk.test | IT Support | See all; reply and change status on assigned tickets |
 
 For a demo with 8 sample tickets already on the board:

@@ -138,7 +138,12 @@ export function TicketDetailPage() {
                 ? `Confirmed by ${ticket.categoryConfirmedBy.name}.`
                 : 'Not confirmed by the manager yet.'}
             </p>
-            {triage && !closed && (
+            {triage && ticket.status !== 'OPEN' && (
+              <p className="muted small">
+                <Icon name="lock" size={14} /> The category is locked once work has started.
+              </p>
+            )}
+            {triage && ticket.status === 'OPEN' && (
               <>
                 <div className="seg seg-full" role="group" aria-label="Change category">
                   {CATEGORIES.map((c) => (

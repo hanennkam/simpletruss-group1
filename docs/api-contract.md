@@ -83,6 +83,7 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 ```
 
 A `COMPLETED` ticket is locked: no more category, assignee, status or replies.
+The category can only be changed while the ticket is `OPEN` (400 once work has started).
 
 ## Business rule: status transitions
 
