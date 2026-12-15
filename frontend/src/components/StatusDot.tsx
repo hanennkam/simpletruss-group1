@@ -14,12 +14,5 @@ export function StatusDot({ status }: { status: TicketStatus }) {
 /** Same, for table cells. */
 export const StatusText = StatusDot;
 
-/** Filled pill, used on tickets. */
-export function StatusPill({ status }: { status: TicketStatus }) {
-  return (
-    <span className={`status-pill status-${status.toLowerCase()}`}>
-      <i />
-      {STATUS_LABEL[status]}
-    </span>
-  );
-}
+/** Dot + plain label (no pill background), used on tickets. */
+export const StatusPill = StatusDot;

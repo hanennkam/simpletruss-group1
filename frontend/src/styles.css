@@ -148,8 +148,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .type-feature { background: var(--feature-soft); color: var(--feature-ink); }
 .type-question { background: var(--question-soft); color: var(--question-ink); }
 .type-uncategorized { background: var(--uncat-soft); color: var(--uncat-ink); }
-.status { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+.status { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 500; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 .dot-open { background: var(--open); } .dot-in_progress { background: var(--progress); } .dot-completed { background: var(--done); }
 .tag-unassigned { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 9px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); white-space: nowrap; }
 
