@@ -1,8 +1,18 @@
-# Service Desk Mini System (SimpleTruss Internship 2026, Group 1)
+# SmartDesk: AI Service Desk (SimpleTruss Internship 2026, Group 1)
 
-A simplified ticketing system: create, list, change status, assign, plus one AI feature.
+SmartDesk is a simple IT helpdesk. Staff report problems as tickets, the system automatically
+classifies each ticket, and the IT support team assigns and tracks it until it is solved.
 
-> The product idea is still being decided. This repo is the shared skeleton everyone builds on.
+**Problem:** Staff report IT issues through WhatsApp, calls or walk-ins, so requests get lost,
+nobody knows who is handling what, and there is no tracking.
+
+**Solution:** One place to create, classify, assign and track every support request.
+
+### Core flow
+1. Staff create a ticket (title + description).
+2. AI classifies it as **Bug / Feature / Question** (falls back to *Uncategorized* if AI fails).
+3. Support team assigns it to a team member.
+4. Status moves **Open → In Progress → Completed**.
 
 ## Tech stack
 | Part | Choice | Why |

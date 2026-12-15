@@ -26,15 +26,22 @@ Base URL: `/api` · JSON in, JSON out · Types: `shared/src/index.ts`
 | aiResult | `AiResult` \| null | set on create |
 | createdAt / updatedAt | ISO string | |
 
-**User:** `{ id, name, department }`, department one of `IT`, `HR`, `FINANCE`, `FACILITIES`
+**User** (IT support team member, from a mock list): `{ id, name }`
 
-**AiResult:** `{ type: BUG | FEATURE | QUESTION | UNCATEGORIZED, department | null, source: "ai" | "fallback" }`
+**AiResult:** `{ type: BUG | FEATURE | QUESTION | UNCATEGORIZED, source: "ai" | "fallback" }`
+
+| Type | Meaning | Example |
+|---|---|---|
+| BUG | Something is broken | "Outlook crashes when I open attachments" |
+| FEATURE | Request for something new | "Please install Figma on my laptop" |
+| QUESTION | How-to / information | "How do I connect to the office VPN?" |
+| UNCATEGORIZED | AI failed, fallback used | n/a |
 
 ## Requests
 
 `POST /tickets`
 ```json
-{ "title": "Cannot log in to CRM", "description": "Since this morning...", "assigneeId": "u1" }
+{ "title": "Cannot connect to office Wi-Fi", "description": "Since this morning my laptop...", "assigneeId": "u1" }
 ```
 
 `PATCH /tickets/:id` (send only what changes)
@@ -69,5 +76,5 @@ All errors use one shape:
 ## AI behaviour
 - On `POST /tickets` the backend calls the AI classifier.
 - If the classifier fails or takes longer than 2 seconds, the ticket **is still created** with
-  `aiResult = { type: "UNCATEGORIZED", department: null, source: "fallback" }`.
+  `aiResult = { type: "UNCATEGORIZED", source: "fallback" }`.
 - The UI shows "AI unavailable" when `source` is `"fallback"`.

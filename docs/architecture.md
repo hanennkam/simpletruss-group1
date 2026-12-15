@@ -1,4 +1,4 @@
-# Architecture (fill in during the day)
+# SmartDesk Architecture (fill in during the day)
 
 ## Overview
 ```
@@ -14,8 +14,8 @@ Browser (React)  →  /api (Vite proxy)  →  Express backend
 | Module | Responsibility | Owner |
 |---|---|---|
 | Ticket API | CRUD, validation, status rule | Backend A |
-| AI classifier | type + department suggestion, fallback | Backend B |
-| Users | mock user list | Backend B |
+| AI classifier | classify Bug / Feature / Question, fallback | Backend B |
+| Users | mock IT support team list | Backend B |
 | Frontend pages | list, create, detail + UI states | Frontend |
 | Tests | API tests, test cases, walkthrough | Tester |
 

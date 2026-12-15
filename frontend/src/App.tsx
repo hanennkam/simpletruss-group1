@@ -8,7 +8,7 @@ export function App() {
   return (
     <div className="container">
       <header className="header">
-        <h1>Service Desk</h1>
+        <h1>SmartDesk</h1>
         <nav>
           <Link to="/">Tickets</Link> · <Link to="/tickets/new">New ticket</Link>
         </nav>

@@ -3,19 +3,18 @@
 
 export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED';
 
+// BUG = something is broken · FEATURE = a request for something new (software, access, equipment)
+// QUESTION = how-to / information · UNCATEGORIZED = AI failed, fallback used
 export type TicketType = 'BUG' | 'FEATURE' | 'QUESTION' | 'UNCATEGORIZED';
 
-export type Department = 'IT' | 'HR' | 'FINANCE' | 'FACILITIES';
-
+/** A member of the IT support team (tickets are assigned to them). */
 export interface User {
   id: string;
   name: string;
-  department: Department;
 }
 
 export interface AiResult {
   type: TicketType;
-  department: Department | null;
   /** 'ai' = classifier succeeded, 'fallback' = classifier failed, default used */
   source: 'ai' | 'fallback';
 }

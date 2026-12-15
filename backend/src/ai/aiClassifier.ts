@@ -9,9 +9,8 @@ export interface AiClassifier {
 // Used when the classifier throws or times out, so ticket creation never fails because of AI.
 export const FALLBACK_AI_RESULT: AiResult = {
   type: 'UNCATEGORIZED',
-  department: null,
   source: 'fallback',
 };
 
-// TODO (Backend B): implement RuleBasedClassifier (keywords -> type + department)
+// TODO (Backend B): implement RuleBasedClassifier (keywords -> BUG / FEATURE / QUESTION)
 // and a safeClassify() wrapper with a timeout that returns FALLBACK_AI_RESULT on error.

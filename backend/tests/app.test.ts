@@ -15,7 +15,7 @@ describe('API smoke tests', () => {
     const res = await request(app).get('/api/users');
     expect(res.status).toBe(200);
     expect(res.body.length).toBeGreaterThan(0);
-    expect(res.body[0]).toHaveProperty('department');
+    expect(res.body[0]).toHaveProperty('name');
   });
 
   it('unknown route returns 404 in the contract error shape', async () => {
