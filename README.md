@@ -71,6 +71,15 @@ TEST_MYSQL=1 npm test   # also test the MySQL repositories (database smartdesk_t
 npm run typecheck   # compile backend + type-check frontend
 ```
 
+End-to-end tests (Playwright, real frontend + backend, isolated servers on ports 3101 / 5273):
+
+```bash
+npm run test:e2e            # API + browser tests
+npm run test:e2e:report     # open the HTML report
+```
+
+Details, settings and the two known failing regression tests: [e2e/README.md](e2e/README.md).
+
 Backend without npm (macOS/Linux, with `javac` on the PATH), from `backend/`:
 
 ```bash

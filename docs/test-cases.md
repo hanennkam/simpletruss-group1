@@ -53,3 +53,8 @@ Automated in `backend/src/test/java/smartdesk/AuthTests.java` and `ApiTests.java
 ## Bugs found
 | # | Description | Found by | Owner | Status |
 |---|---|---|---|---|
+
+
+## Automated end-to-end tests
+
+Playwright tests in [`e2e/`](../e2e/README.md) cover authentication, every role's permissions, the category and status rules and the full ticket workflow, through the API and the browser.
