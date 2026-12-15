@@ -1,9 +1,14 @@
 import type { User } from '@app/shared';
-import { userRepository } from '../repositories/user.repository.ts';
+import { toPublicUser, type UserRepository } from '../repositories/user.repository.ts';
 
 // Service = business logic. Controllers call this, never the repository directly.
-export const userService = {
-  listUsers(): User[] {
-    return userRepository.findAll();
-  },
-};
+export function createUserService(users: UserRepository) {
+  return {
+    /** People a ticket can be assigned to: the IT support team. */
+    listAssignees(): User[] {
+      return users.findByRole('AGENT').map(toPublicUser);
+    },
+  };
+}
+
+export type UserService = ReturnType<typeof createUserService>;

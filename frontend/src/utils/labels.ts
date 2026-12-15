@@ -25,3 +25,18 @@ export function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   return `${Math.floor(hours / 24)}d ago`;
 }
+
+/** Workflow actions offered per status. Mirrors the backend rule (backend/src/services/ticket.rules.ts),
+ *  which stays the source of truth: a rejected move shows the backend's error message. */
+export const STATUS_ACTIONS: Record<TicketStatus, { to: TicketStatus; label: string; done: string }[]> = {
+  OPEN: [{ to: 'IN_PROGRESS', label: 'Start work', done: 'Moved to In Progress' }],
+  IN_PROGRESS: [
+    { to: 'COMPLETED', label: 'Resolve', done: 'Ticket resolved' },
+    { to: 'OPEN', label: 'Reopen', done: 'Moved back to Open' },
+  ],
+  COMPLETED: [],
+};
+
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}

@@ -34,13 +34,23 @@ npm run dev
 - Frontend: http://localhost:5173 (shows "Backend: ok" when connected)
 - Backend: http://localhost:3001/api/health
 
+### Demo accounts
+All demo accounts use the password `smartdesk123` (set in `backend/src/data/mockUsers.ts`). New sign-ups are always Staff.
+
+| Name | Email | Role | Can do |
+|---|---|---|---|
+| Liam | liam@smartdesk.test | Staff | Report issues, see own tickets |
+| Priya | priya@smartdesk.test | Staff | Report issues, see own tickets |
+| Aisyah, Daniel, Mei Ling, Ravi | aisyah@ / daniel@ / meiling@ / ravi@smartdesk.test | IT support | See all, assign, change status |
+| Maya | maya@smartdesk.test | Admin | Everything IT support can do |
+
 For a demo with 8 sample tickets already on the board:
 
 ```bash
 npm run demo
 ```
 
-Data is in memory, so it resets every time the backend restarts.
+Data and logins are in memory, so they reset every time the backend restarts.
 
 To demo what happens when the AI fails, start the backend with the AI switched off:
 
@@ -64,6 +74,7 @@ backend/src/
   services/                  Business rules (validation, status transitions)
   repositories/              Data access (in-memory)
   ai/                        AI classifier module (independent, swappable)
+  auth/                      Passwords (scrypt), sessions, login middleware
   middleware/errorHandler.ts AppError → { error: { code, message } }
 backend/tests/               API tests
 frontend/src/

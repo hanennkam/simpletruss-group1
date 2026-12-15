@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.ts';
+import { as, EMAIL, login } from './helpers.ts';
 
 const app = createApp();
 
 describe('API smoke tests', () => {
-  it('GET /api/health returns ok', async () => {
+  it('GET /api/health is public and returns ok', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
   });
 
-  it('GET /api/users returns the mock user list', async () => {
-    const res = await request(app).get('/api/users');
+  it('GET /api/users returns only the IT support team, without passwords', async () => {
+    const res = await as(app, await login(app, EMAIL.agent)).get('/api/users');
     expect(res.status).toBe(200);
-    expect(res.body.length).toBeGreaterThan(0);
-    expect(res.body[0]).toHaveProperty('name');
+    expect(res.body.length).toBe(4);
+    for (const u of res.body) {
+      expect(u.role).toBe('AGENT');
+      expect(u).not.toHaveProperty('passwordHash');
+    }
+  });
+
+  it('GET /api/users is forbidden for staff', async () => {
+    const res = await as(app, await login(app, EMAIL.staff)).get('/api/users');
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
   });
 
   it('unknown route returns 404 in the contract error shape', async () => {
@@ -23,9 +33,4 @@ describe('API smoke tests', () => {
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
-
-  // TODO (Tester / Backend A): add ticket tests, e.g.
-  //  - POST /api/tickets without title -> 400 VALIDATION_ERROR
-  //  - PATCH status OPEN -> COMPLETED -> 400 INVALID_TRANSITION
-  //  - AI failure still creates the ticket with aiResult.source = 'fallback'
 });

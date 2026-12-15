@@ -75,7 +75,7 @@ stateDiagram-v2
 Any other change (e.g. `OPEN → COMPLETED`, or anything after `COMPLETED`) returns **400 INVALID_TRANSITION**.
 
 ## To agree before coding
-- **No login.** Staff and IT support use the same screens; roles are who acts, not separate accounts.
+- **Login with 3 roles.** Staff report and follow their own tickets; IT support and Admin see the whole board, assign and change status. The backend enforces this (403), not just the UI.
 - **Reopen allowed?** Proposed: `IN_PROGRESS → OPEN` allowed, `COMPLETED` is final.
 - **AI categories.** Bug / Feature / Question; Uncategorized only when the AI fails.
 - **Reporter.** Not stored for now; add a name field later if time allows.

@@ -1,17 +1,36 @@
-# API Contract (DRAFT, agree as a team before coding)
+# API Contract
 
 Base URL: `/api` · JSON in, JSON out · Types: `shared/src/index.ts`
+
+## Auth and roles
+Every endpoint except `/health`, `/auth/login` and `/auth/register` needs `Authorization: Bearer <token>`.
+Missing, unknown or expired token → **401 UNAUTHORIZED**. Sessions last 8 hours and are in memory (a restart logs everyone out).
+
+| Role | Who | Create ticket | See tickets | Assign / change status |
+|---|---|---|---|---|
+| `STAFF` | Any employee | ✓ | only ones they reported | ✗ (403) |
+| `AGENT` | IT support | ✓ | all | ✓ |
+| `ADMIN` | IT manager | ✓ | all | ✓ |
+
+Rules live in `backend/src/services/ticket.permissions.ts`. Registration always creates `STAFF`.
+
+| Method | Path | Body | Success | Errors |
+|---|---|---|---|---|
+| POST | `/auth/login` | `{ email, password }` | 200 `{ token, user }` | 400, 401 INVALID_CREDENTIALS |
+| POST | `/auth/register` | `{ name, email, password }` (min 8 chars) | 201 `{ token, user }` | 400, 409 EMAIL_TAKEN |
+| GET | `/auth/me` | none | 200 `User` | 401 |
+| POST | `/auth/logout` | none | 204 | 401 |
 
 ## Endpoints
 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
 | GET | `/health` | none | 200 `{ status: "ok" }` | none |
-| GET | `/users` | none | 200 `User[]` | 500 |
-| GET | `/tickets` | none | 200 `Ticket[]` | 500 |
-| GET | `/tickets/:id` | none | 200 `Ticket` | 404, 500 |
-| POST | `/tickets` | `CreateTicketRequest` | 201 `Ticket` | 400, 500 |
-| PATCH | `/tickets/:id` | `UpdateTicketRequest` | 200 `Ticket` | 400, 404, 500 |
+| GET | `/users` | none | 200 `User[]`: the IT support team (assignable) | 401, 403 for STAFF |
+| GET | `/tickets` | none | 200 `Ticket[]` (STAFF: own only) | 401 |
+| GET | `/tickets/:id` | none | 200 `Ticket` | 401, 403 (STAFF, not own), 404 |
+| POST | `/tickets` | `CreateTicketRequest` | 201 `Ticket`, reporter = you | 400, 401, 403 (STAFF sending assigneeId) |
+| PATCH | `/tickets/:id` | `UpdateTicketRequest` | 200 `Ticket` | 400, 401, 403 (STAFF), 404 |
 
 ## Models
 
@@ -22,11 +41,12 @@ Base URL: `/api` · JSON in, JSON out · Types: `shared/src/index.ts`
 | title | string | required, 1–100 chars (trimmed) |
 | description | string | required, up to 5000 chars (trimmed) |
 | status | `OPEN` \| `IN_PROGRESS` \| `COMPLETED` | new tickets start `OPEN` |
-| assignee | `User` \| null | |
+| reporter | `User` | the logged-in user who created it |
+| assignee | `User` \| null | must have role `AGENT` |
 | aiResult | `AiResult` \| null | set on create |
 | createdAt / updatedAt | ISO string | |
 
-**User** (IT support team member, from a mock list): `{ id, name }`
+**User:** `{ id, name, email, role }`, never includes the password
 
 **AiResult:** `{ type: BUG | FEATURE | QUESTION | UNCATEGORIZED, source: "ai" | "fallback" }`
 
@@ -73,7 +93,10 @@ All errors use one shape:
 |---|---|---|
 | 400 | VALIDATION_ERROR | missing/empty/too long title or description, unknown assigneeId, unknown status value, empty PATCH body, invalid JSON |
 | 400 | INVALID_TRANSITION | status change breaks the rule above |
+| 401 | UNAUTHORIZED / INVALID_CREDENTIALS | not logged in, session expired, or wrong email/password |
+| 403 | FORBIDDEN | logged in, but your role can't do this |
 | 404 | NOT_FOUND | ticket id doesn't exist |
+| 409 | EMAIL_TAKEN | registering an email that already has an account |
 | 500 | INTERNAL_ERROR | unexpected server error |
 
 ## AI behaviour

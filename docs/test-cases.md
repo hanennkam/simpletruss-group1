@@ -16,6 +16,20 @@ Automated in `backend/tests/tickets.api.test.ts` (run `npm test`). Tester: re-ch
 | A8 | Unknown ticket | GET /tickets/does-not-exist | 404 NOT_FOUND | ✅ auto |
 | A9 | AI fallback | force classifier error, POST /tickets | 201, aiResult.source = "fallback" | ✅ auto |
 
+## Auth and permissions
+Automated in `backend/tests/auth.api.test.ts` and `tickets.api.test.ts`.
+
+| # | Case | Expected | Result |
+|---|---|---|---|
+| P1 | Staff lists tickets | sees only own tickets | ✅ auto |
+| P2 | Staff opens someone else's ticket | 403 FORBIDDEN | ✅ auto |
+| P4 | Staff changes status or assignee | 403 FORBIDDEN | ✅ auto |
+| P6 | Admin sees and manages all tickets | 200 | ✅ auto |
+| L1 | Wrong password / unknown email | 401, same message | ✅ auto |
+| L2 | No token or fake token on /tickets | 401 UNAUTHORIZED | ✅ auto |
+| L3 | Logout, then reuse token | 401 | ✅ auto |
+| L4 | Register sends role ADMIN | account is still STAFF | ✅ auto |
+
 ## UI walkthrough (end to end)
 | # | Step | Expected | Result |
 |---|---|---|---|
