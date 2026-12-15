@@ -11,20 +11,22 @@ nobody knows who is handling what, and there is no tracking.
 ### Core flow
 1. Staff create a ticket (title + description).
 2. AI classifies it as **Bug / Feature / Question** (falls back to *Uncategorized* if AI fails).
-3. Support team assigns it to a team member.
-4. Status moves **Open → In Progress → Completed**.
+3. The **Manager** confirms or changes the category and assigns an IT Support member.
+4. **IT Support** replies and moves the status **Open → In Progress → Completed**.
 
 ## Tech stack
 | Part | Choice | Why |
 |---|---|---|
 | Frontend | React + Vite + TypeScript | Fast dev server, typed API calls |
-| Backend | Node + Express + TypeScript | Simple, layered (Route → Controller → Service → Repository) |
-| Shared | `shared/` TypeScript types | Frontend and backend use the same `Ticket` / `User` types |
+| Backend | Plain Java 21, **no framework, no libraries** (JDK `HttpServer`) | Every layer is our own code: Route → Controller → Service → Repository |
+| Types | `shared/` TypeScript (frontend) + Java records (backend) | Both follow `docs/api-contract.md` |
 | Storage | In-memory (to start) | Fastest path to a working MVP; repository layer lets us swap to SQLite |
-| Tests | Vitest + Supertest | API tests in `backend/tests` |
+| Tests | Plain Java test runner | Unit + API tests in `backend/src/test` |
 
 ## Run it
-Requires Node 20+.
+Requires **JDK 21+** (backend) and **Node 20+** (frontend). No Maven or Gradle.
+The run script looks for Java in `JAVA_HOME`, the `PATH`, Android Studio / IntelliJ and Homebrew.
+If you have none, install one from https://adoptium.net.
 
 ```bash
 npm install
@@ -34,35 +36,71 @@ npm run dev
 - Frontend: http://localhost:5173 (shows "Backend: ok" when connected)
 - Backend: http://localhost:3001/api/health
 
+### Demo accounts
+All demo accounts use the password `smartdesk123` (set in `backend/src/main/java/smartdesk/data/MockUsers.java`). New sign-ups are always Staff.
+
+| Name | Email | Role | Can do |
+|---|---|---|---|
+| Liam, Priya | liam@ / priya@smartdesk.test | Staff | Report issues, see own tickets and replies |
+| Maya | maya@smartdesk.test | Manager | See all, confirm or change category, assign |
+| Aisyah, Daniel, Mei Ling, Ravi | aisyah@ / daniel@ / meiling@ / ravi@smartdesk.test | IT Support | See all; reply and change status on assigned tickets |
+
+For a demo with 8 sample tickets already on the board:
+
+```bash
+npm run demo
+```
+
+Data and logins are in memory, so they reset every time the backend restarts.
+
+To demo what happens when the AI fails, start the backend with the AI switched off:
+
+```bash
+AI_MODE=fail npm run dev:backend
+```
+
 Other commands:
 
 ```bash
-npm test            # backend API tests
-npm run typecheck   # type-check backend + frontend
+npm test            # backend unit + API tests
+npm run typecheck   # compile backend + type-check frontend
+```
+
+Backend without npm (macOS/Linux, with `javac` on the PATH), from `backend/`:
+
+```bash
+javac -d out/main $(find src/main/java -name '*.java')
+java -cp out/main smartdesk.Main --seed
 ```
 
 ## Project structure
 ```
-shared/src/index.ts          Shared types (Ticket, User, TicketStatus, AiResult, DTOs)
-backend/src/
-  routes/                    URL → controller
-  controllers/               HTTP in/out only
-  services/                  Business rules (validation, status transitions)
-  repositories/              Data access (in-memory)
-  ai/                        AI classifier module (independent, swappable)
-  middleware/errorHandler.ts AppError → { error: { code, message } }
-backend/tests/               API tests
+backend/
+  run.mjs                    Finds a JDK, compiles, runs or tests
+  src/main/java/smartdesk/
+    App.java                 Routes and wiring
+    http/                    Request/response, router, JSON, error shape
+    controller/              HTTP in/out only
+    service/                 Business rules and permissions
+    repository/              Data access (in-memory)
+    ai/                      AI classifier module (independent, swappable)
+    auth/                    Passwords (PBKDF2), sessions, login
+    model/                   Ticket, User, enums
+    data/                    Demo accounts and sample tickets
+  src/test/java/smartdesk/   Unit + API tests
 frontend/src/
   api/                       All fetch calls (never inside components)
-  pages/                     List, Create, Detail pages
-  components/                Reusable UI pieces
+  auth/                      Logged-in user, protected pages
+  pages/                     Login, register, board, report issue, ticket detail
+  components/                Ticket card, AI triage, badges, loading/error
+shared/src/index.ts          TypeScript types used by the frontend
 docs/                        API contract, architecture, test cases, team roles
 ```
 
-`GET /api/users` is a complete example of the layering. Copy its pattern for tickets.
+A ticket request goes `App` route → `TicketController` → `TicketService` (+ `TicketRules`, `TicketPermissions`) → `TicketRepository`, with the AI module passed into the service.
 
 ## Team workflow
-1. **Contract first.** Agree on `docs/api-contract.md` before coding. Change the contract, then `shared/`, then the code.
+1. **Contract first.** Agree on `docs/api-contract.md` before coding. Change the contract first, then the Java models and `shared/`, then the code.
 2. **One branch per task:** `feat/ticket-api`, `feat/list-page`, `feat/ai-classifier`, `test/api-cases`.
 3. **Merge to `main` at every checkpoint.** `main` must always run.
 4. Checkpoints: 12:00 create + list end to end · 2:30 AI connected · 3:30 feature freeze · 4:00 full walkthrough · 4:30 demo.
@@ -70,6 +108,7 @@ docs/                        API contract, architecture, test cases, team roles
 ## Docs
 - [API contract](docs/api-contract.md)
 - [Architecture](docs/architecture.md)
+- [Demo script](docs/demo-script.md)
 - [Test cases](docs/test-cases.md)
 - [Team roles](docs/team-roles.md)
 - [Workflow & use cases](docs/workflow.md)
