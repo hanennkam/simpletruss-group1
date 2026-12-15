@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.env
+.DS_Store
+*.log
+# Internship brief stays local (internal company material, repo is public)
+*.pdf
