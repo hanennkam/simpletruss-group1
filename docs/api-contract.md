@@ -1,6 +1,6 @@
 # API Contract
 
-Base URL: `/api` · JSON in, JSON out · Types: `shared/src/index.ts`
+Base URL: `/api` · JSON in, JSON out · Types: `shared/src/index.ts` (frontend), `backend/src/main/java/smartdesk/model/` (backend)
 
 ## Auth and roles
 Every endpoint except `/health`, `/auth/login` and `/auth/register` needs `Authorization: Bearer <token>`.
@@ -12,7 +12,7 @@ Missing, unknown or expired token → **401 UNAUTHORIZED**. Sessions last 8 hour
 | `AGENT` | IT support | ✓ | all | ✓ |
 | `ADMIN` | IT manager | ✓ | all | ✓ |
 
-Rules live in `backend/src/services/ticket.permissions.ts`. Registration always creates `STAFF`.
+Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. Registration always creates `STAFF`.
 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
@@ -73,7 +73,7 @@ Rules live in `backend/src/services/ticket.permissions.ts`. Registration always 
 
 ## Business rule: status transitions
 
-Implemented in `backend/src/services/ticket.rules.ts`.
+Implemented in `backend/src/main/java/smartdesk/service/TicketRules.java`.
 
 | From | Allowed to |
 |---|---|

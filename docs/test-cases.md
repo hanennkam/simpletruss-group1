@@ -3,7 +3,7 @@
 Status: ⬜ not run · ✅ pass · ❌ fail (link bug)
 
 ## API
-Automated in `backend/tests/tickets.api.test.ts` (run `npm test`). Tester: re-check manually in Postman/curl too.
+Automated in `backend/src/test/java/smartdesk/ApiTests.java` (run `npm test`). Tester: re-check manually in Postman/curl too.
 | # | Case | Steps | Expected | Result |
 |---|---|---|---|---|
 | A1 | Create ticket | POST /tickets with title + description | 201, status OPEN, aiResult present | ✅ auto |
@@ -17,7 +17,7 @@ Automated in `backend/tests/tickets.api.test.ts` (run `npm test`). Tester: re-ch
 | A9 | AI fallback | force classifier error, POST /tickets | 201, aiResult.source = "fallback" | ✅ auto |
 
 ## Auth and permissions
-Automated in `backend/tests/auth.api.test.ts` and `tickets.api.test.ts`.
+Automated in `backend/src/test/java/smartdesk/AuthTests.java` and `ApiTests.java`.
 
 | # | Case | Expected | Result |
 |---|---|---|---|

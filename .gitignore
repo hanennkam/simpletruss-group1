@@ -9,3 +9,6 @@ coverage/
 
 # Local Claude Code settings
 .claude/
+
+# Compiled Java
+backend/out/

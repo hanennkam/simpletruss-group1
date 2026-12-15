@@ -4,24 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "dev:demo": "tsx watch src/index.ts --seed",
-    "start": "tsx src/index.ts",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "cors": "^2.8.6",
-    "express": "^5.3.0"
-  },
-  "devDependencies": {
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
-    "@types/supertest": "^7.2.1",
-    "supertest": "^7.3.2",
-    "tsx": "^4.23.16",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "dev": "node run.mjs serve",
+    "dev:demo": "node run.mjs serve --seed",
+    "start": "node run.mjs serve",
+    "test": "node run.mjs test",
+    "typecheck": "node run.mjs build"
   }
 }
