@@ -273,6 +273,33 @@ final class ApiTests {
                 eq("Aisyah", field(replies.get(0), "author", "name"));
             }
         });
+        test("R3: the reporter replies on their own ticket, and the IT support sees it", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                eq(201, s.as(AGENT).post(url + "/replies", obj("message", "Restart it please.")).status());
+                eq(201, s.as(STAFF).post(url + "/replies", obj("message", "Done, still blank.")).status());
+                List<?> replies = (List<?>) s.as(AGENT).get(url).get("replies");
+                eq(2, replies.size());
+                eq("STAFF", field(replies.get(1), "author", "role"));
+            }
+        });
+        test("R4: staff can write before anyone is assigned, but not on someone else's ticket", () -> {
+            try (var s = new Server()) {
+                String url = "/api/tickets/" + s.as(STAFF).newTicket();
+                eq(201, s.as(STAFF).post(url + "/replies", obj("message", "Any news?")).status());
+                eq(403, s.as(STAFF2).post(url + "/replies", obj("message", "hi")).status());
+                eq(403, s.as(AGENT2).post(url + "/replies", obj("message", "hi")).status());
+            }
+        });
+        test("R5: nobody can reply once the ticket is completed", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                s.as(AGENT).patch(url, obj("status", "IN_PROGRESS"));
+                s.as(AGENT).patch(url, obj("status", "COMPLETED"));
+                eq(400, s.as(STAFF).post(url + "/replies", obj("message", "Thanks!")).status());
+                eq(400, s.as(AGENT).post(url + "/replies", obj("message", "Closed.")).status());
+            }
+        });
         for (String message : List.of("   ", "a".repeat(2001))) {
             test("R2: rejects a reply of " + message.length() + " characters", () -> {
                 try (var s = new Server()) {
@@ -323,7 +350,6 @@ final class ApiTests {
                     Session staff = s.as(STAFF);
                     String url = "/api/tickets/" + staff.newTicket();
                     eq(403, staff.patch(url, body).status());
-                    eq(403, staff.post(url + "/replies", obj("message", "hi")).status());
                 }
             });
         }

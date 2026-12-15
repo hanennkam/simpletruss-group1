@@ -11,7 +11,7 @@ import { Icon } from '../components/Icon.tsx';
 import { ReplyForm, ReplyList } from '../components/Replies.tsx';
 import { Timeline } from '../components/Timeline.tsx';
 import { STATUS_LABEL, TYPE_LABEL, timeAgo } from '../utils/labels.ts';
-import { canTriage, canWorkOn, categoryMark } from '../utils/ticket.ts';
+import { canReply, canTriage, canWorkOn, categoryMark } from '../utils/ticket.ts';
 import { useAuth } from '../auth/AuthContext.tsx';
 
 const CATEGORIES = ['BUG', 'FEATURE', 'QUESTION'] as const;
@@ -75,6 +75,7 @@ export function TicketDetailPage() {
 
   const closed = ticket.status === 'COMPLETED';
   const working = canWorkOn(user, ticket);
+  const replying = canReply(user, ticket) && !closed;
   const aiFailed = ticket.aiResult.source !== 'ai';
 
   return (
@@ -85,7 +86,7 @@ export function TicketDetailPage() {
         </Link>
         <span className="mono muted">{ticket.id}</span>
         <span className="topbar-spacer" />
-        {!triage && !working && <span className="tag">Read-only view</span>}
+        {!triage && !canReply(user, ticket) && <span className="tag">Read-only view</span>}
       </div>
 
       <div className="detail-layout">
@@ -217,7 +218,15 @@ export function TicketDetailPage() {
             </section>
           )}
 
-          {working && !closed && <ReplyForm key={ticket.id} reporter={ticket.reporter.name} onSend={sendReply} />}
+          {replying && (
+            <ReplyForm
+              key={ticket.id}
+              title={user.role === 'STAFF' ? 'Reply to IT Support' : 'Progress update'}
+              hint={user.role === 'STAFF' ? (ticket.assignee ? `Seen by ${ticket.assignee.name}` : 'Seen by IT Support') : `Seen by ${ticket.reporter.name}`}
+              placeholder={user.role === 'STAFF' ? 'Add details or answer IT Support…' : 'Add troubleshooting notes or final resolution details…'}
+              onSend={sendReply}
+            />
+          )}
         </div>
       </div>
     </>

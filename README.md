@@ -12,7 +12,7 @@ nobody knows who is handling what, and there is no tracking.
 1. Staff create a ticket (title + description).
 2. AI classifies it as **Bug / Feature / Question** (falls back to *Uncategorized* if AI fails).
 3. The **Manager** confirms or changes the category and assigns an IT Support member.
-4. **IT Support** replies and moves the status **Open → In Progress → Completed**.
+4. **IT Support** replies (Staff can answer back) and moves the status **Open → In Progress → Completed**.
 
 ## Tech stack
 | Part | Choice | Why |
@@ -41,7 +41,7 @@ All demo accounts use the password `smartdesk123` (set in `backend/src/main/java
 
 | Name | Email | Role | Can do |
 |---|---|---|---|
-| Liam, Priya | liam@ / priya@smartdesk.test | Staff | Report issues, see own tickets and replies |
+| Liam, Priya | liam@ / priya@smartdesk.test | Staff | Report issues, see own tickets, reply to IT Support |
 | Maya | maya@smartdesk.test | Manager | See all, confirm or change category, assign |
 | Aisyah, Daniel, Mei Ling, Ravi | aisyah@ / daniel@ / meiling@ / ravi@smartdesk.test | IT Support | See all; reply and change status on assigned tickets |
 

@@ -3,12 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import type { Ticket, TicketStatus, User } from '@app/shared';
 import { ticketsApi } from '../api/tickets.ts';
 import { usersApi } from '../api/users.ts';
-import { TicketTable, type Column } from '../components/TicketTable.tsx';
+import { TicketCards, TicketTable, type Column } from '../components/TicketTable.tsx';
 import { ErrorBox, Loading } from '../components/Feedback.tsx';
 import { STATUSES, STATUS_LABEL } from '../utils/labels.ts';
 import { needsTriage } from '../utils/ticket.ts';
+import { Icon } from '../components/Icon.tsx';
 import { useAuth } from '../auth/AuthContext.tsx';
 
+type Layout = 'table' | 'cards';
+const LAYOUT_KEY = 'smartdesk-layout';
 type Filter = 'ALL' | 'TRIAGE' | TicketStatus;
 
 function view(user: User, scope: 'home' | 'all') {
@@ -51,6 +54,7 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
   const { title, subtitle, columns, includes } = view(user, scope);
   const query = (useSearchParams()[0].get('q') ?? '').trim().toLowerCase();
   const [filter, setFilter] = useState<Filter>('ALL');
+  const [layout, setLayout] = useState<Layout>(() => (localStorage.getItem(LAYOUT_KEY) === 'cards' ? 'cards' : 'table'));
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [team, setTeam] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +78,11 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  function chooseLayout(next: Layout) {
+    setLayout(next);
+    localStorage.setItem(LAYOUT_KEY, next);
+  }
 
   async function assign(ticket: Ticket, assigneeId: string) {
     setAssignError(null);
@@ -106,6 +115,7 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
           <h1>{title}</h1>
           <p className="muted">{subtitle}</p>
         </div>
+        <div className="head-tools">
         <div className="seg" role="group" aria-label="Filter tickets">
           {filters.map((f) => (
             <button
@@ -119,6 +129,22 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
             </button>
           ))}
         </div>
+        <div className="seg seg-icons" role="group" aria-label="View">
+          {(['table', 'cards'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              className={layout === l ? 'active' : ''}
+              aria-pressed={layout === l}
+              aria-label={l === 'table' ? 'Table view' : 'Card view'}
+              title={l === 'table' ? 'Table view' : 'Card view'}
+              onClick={() => chooseLayout(l)}
+            >
+              <Icon name={l === 'table' ? 'rows' : 'grid'} size={16} />
+            </button>
+          ))}
+        </div>
+        </div>
       </div>
 
       {assignError && <ErrorBox message={assignError} />}
@@ -126,7 +152,11 @@ export function TicketListPage({ scope }: { scope: 'home' | 'all' }) {
       {shown.length === 0 ? (
         <p className="empty">{query ? 'No tickets match your search.' : 'No tickets here.'}</p>
       ) : (
-        <TicketTable tickets={shown} columns={columns} team={team} onAssign={manager ? assign : undefined} />
+        layout === 'cards' ? (
+          <TicketCards tickets={shown} columns={columns} team={team} onAssign={manager ? assign : undefined} />
+        ) : (
+          <TicketTable tickets={shown} columns={columns} team={team} onAssign={manager ? assign : undefined} />
+        )
       )}
     </>
   );

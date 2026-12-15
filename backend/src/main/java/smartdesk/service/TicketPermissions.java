@@ -8,10 +8,10 @@ import smartdesk.model.User;
  * Who may do what. Checked in the backend, so hiding buttons in the UI is not the only guard.
  *
  * <pre>
- *             | create | see          | category, assign | reply, change status
- *   STAFF     |  yes   | own tickets  |                  |
- *   MANAGER   |        | all tickets  |       yes        |
- *   AGENT     |        | all tickets  |                  | tickets assigned to them
+ *             | create | see          | category, assign | change status      | reply
+ *   STAFF     |  yes   | own tickets  |                  |                    | own tickets
+ *   MANAGER   |        | all tickets  |       yes        |                    |
+ *   AGENT     |        | all tickets  |                  | assigned to them   | assigned to them
  * </pre>
  */
 public final class TicketPermissions {
@@ -34,7 +34,13 @@ public final class TicketPermissions {
         return user.role() == Role.MANAGER;
     }
 
-    /** Reply and change status: only the IT support member the ticket is assigned to. */
+    /** Reply to the conversation: the reporter, or the IT support member the ticket is assigned to. */
+    public static boolean canReply(User user, Ticket ticket) {
+        boolean reporter = user.role() == Role.STAFF && ticket.reporter().id().equals(user.id());
+        return reporter || canWorkOn(user, ticket);
+    }
+
+    /** Change status: only the IT support member the ticket is assigned to. */
     public static boolean canWorkOn(User user, Ticket ticket) {
         return user.role() == Role.AGENT && ticket.assignee() != null && ticket.assignee().id().equals(user.id());
     }

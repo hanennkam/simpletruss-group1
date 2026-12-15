@@ -12,3 +12,7 @@ export const needsTriage = (ticket: Ticket) =>
 
 export const categoryMark = (ticket: Ticket) =>
   ticket.categoryConfirmedBy ? 'confirmed' : ticket.aiResult.source === 'ai' ? 'ai' : undefined;
+
+/** Reply: the reporter, or the assigned IT support member (mirrors TicketPermissions.canReply). */
+export const canReply = (user: User, ticket: Ticket) =>
+  (user.role === 'STAFF' && ticket.reporter.id === user.id) || canWorkOn(user, ticket);

@@ -24,7 +24,7 @@ Automated in `backend/src/test/java/smartdesk/AuthTests.java` and `ApiTests.java
 |---|---|---|---|
 | P1 | Staff lists tickets | only own; manager and IT support see all | ✅ auto |
 | P2 | Staff opens someone else's ticket | 403 FORBIDDEN | ✅ auto |
-| P4 | Staff changes status, category or assignee, or replies | 403 | ✅ auto |
+| P4 | Staff changes status, category or assignee | 403 | ✅ auto |
 | P5 | Manager or IT support creates a ticket | 403 | ✅ auto |
 | M1–M3 | Manager confirms or changes the category | saved; AI result kept; bad value → 400 | ✅ auto |
 | M4 | Manager changes status or replies | 403 | ✅ auto |
@@ -32,6 +32,7 @@ Automated in `backend/src/test/java/smartdesk/AuthTests.java` and `ApiTests.java
 | S1 | IT support works on a ticket not assigned to them | 403 | ✅ auto |
 | S2 | IT support assigns or changes category | 403 | ✅ auto |
 | R1–R2 | Assigned IT support replies | reporter sees it; empty or too long → 400 | ✅ auto |
+| R3–R5 | Reporter replies on own ticket | IT support sees it; other users 403; completed ticket 400 | ✅ auto |
 | L1 | Wrong password / unknown email | 401, same message | ✅ auto |
 | L2 | No token or fake token on /tickets | 401 UNAUTHORIZED | ✅ auto |
 | L3 | Logout, then reuse token | 401 | ✅ auto |

@@ -6,6 +6,8 @@ const PATHS = {
   userCheck: 'M5 4h14v16H5zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8.5 16a3.5 3.5 0 0 1 7 0',
   chart: 'M6 20V11M12 20V5M18 20v-6',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  rows: 'M4 6h16M4 12h16M4 18h16',
   chevron: 'M6 9l6 6 6-6',
   logOut: 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
   send: 'M5 12l-2 8 18-8L3 4l2 8zM5 12h7',

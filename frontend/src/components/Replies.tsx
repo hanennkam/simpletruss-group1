@@ -1,23 +1,24 @@
 import { type FormEvent, useState } from 'react';
 import type { Ticket } from '@app/shared';
 import { ErrorBox } from './Feedback.tsx';
+import { ROLE_LABEL } from '../auth/AuthContext.tsx';
 import { formatDateTime } from '../utils/labels.ts';
 
 const MAX = 2000;
 
-/** Messages from IT Support, shown under the timeline. */
+/** The conversation between the reporter and IT Support, shown under the timeline. */
 export function ReplyList({ ticket }: { ticket: Ticket }) {
   return (
     <div className="updates">
-      <h3>IT Support updates</h3>
+      <h3>Conversation</h3>
       {ticket.replies.length === 0 ? (
-        <p className="muted">No reply from IT Support yet.</p>
+        <p className="muted">No messages yet.</p>
       ) : (
         <ul>
           {ticket.replies.map((r) => (
             <li key={r.id}>
               <p className="update-head">
-                <strong>{r.author.name} · IT Support</strong>
+                <strong>{r.author.name} · {ROLE_LABEL[r.author.role]}</strong>
                 <span className="mono muted">{formatDateTime(r.createdAt)}</span>
               </p>
               <p className="desc">{r.message}</p>
@@ -29,8 +30,17 @@ export function ReplyList({ ticket }: { ticket: Ticket }) {
   );
 }
 
-/** Reply box for the assigned person. onSend rejects with the backend's message if not allowed. */
-export function ReplyForm({ reporter, onSend }: { reporter: string; onSend: (message: string) => Promise<void> }) {
+interface FormProps {
+  title: string;
+  /** Small text next to the title, e.g. who will read it. */
+  hint: string;
+  placeholder: string;
+  /** Sends the message; rejects with the backend's message if it is not allowed. */
+  onSend: (message: string) => Promise<void>;
+}
+
+/** Reply box for the reporter or the assigned IT Support member. */
+export function ReplyForm({ title, hint, placeholder, onSend }: FormProps) {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,18 +63,18 @@ export function ReplyForm({ reporter, onSend }: { reporter: string; onSend: (mes
   return (
     <section className="card card-pad">
       <div className="card-title">
-        <h2>Progress update</h2>
-        <span className="muted small">Seen by {reporter}</span>
+        <h2>{title}</h2>
+        <span className="muted small">{hint}</span>
       </div>
       <form onSubmit={submit} noValidate>
-        <label className="sr-only" htmlFor="reply">Reply to {reporter}</label>
+        <label className="sr-only" htmlFor="reply">{title}</label>
         <textarea
           id="reply"
           rows={3}
           maxLength={MAX}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Add troubleshooting notes or final resolution details…"
+          placeholder={placeholder}
         />
         {error && <ErrorBox message={error} />}
         <button type="submit" className="btn btn-ghost btn-lg reply-send" disabled={sending}>

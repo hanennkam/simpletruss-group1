@@ -10,8 +10,11 @@ Demo accounts and their password are in the [README](../README.md#demo-accounts)
 | 3 | Liam | **My tickets** (top right) | "Staff see only their own tickets." |
 | 4 | **Maya** (Manager) | Click **Needs triage**, open the new ticket, **Confirm Bug**, choose **Aisyah**, **Assign** | "The AI suggests, the manager decides and picks who does it." |
 | 5 | Maya | **AI Summary** (top right) | "The manager sees what is coming in and who is busy." |
-| 6 | **Aisyah** (IT Support) | Open the ticket. Under **Progress update** send *Please bring it to the IT counter at 3pm.* Then **Start work**, then **Mark completed** | "Only the assigned person can reply and change the status, one step at a time." |
-| 7 | Liam | Open the ticket | "Liam sees the reply and that it is solved." |
+| 6 | **Aisyah** (IT Support) | Open the ticket. Under **Progress update** send *Please bring it to the IT counter at 3pm.* Then **Start work** | "Only the assigned person can reply and change the status, one step at a time." |
+| 7 | **Liam** | Open the ticket. Under **Reply to IT Support** answer *Thanks, I will be there.* | "Liam sees the reply and can answer back while the ticket is open." |
+| 8 | **Aisyah** | Open the ticket, read Liam's answer, **Mark completed** | "Once it is completed, the ticket is locked." |
+
+On any ticket list, the two buttons next to the tabs switch between **table** and **card** view.
 
 To switch person: click the name at the top right, then **Log out**. The sun/moon button switches light and dark.
 
