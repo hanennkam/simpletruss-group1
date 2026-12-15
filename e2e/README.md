@@ -57,13 +57,6 @@ Both folders are ignored by git.
 - Browser tests sign in with the real form where login is the subject, and otherwise start already signed in with a token from the real login endpoint (`support/ui.ts`).
 - Locators are roles, labels and visible text. Playwright waits automatically; there are no fixed sleeps.
 
-## Known regression tests that fail today
+## Regression tests for the status rule
 
-These two assert the rule "status never goes backward" and fail because the application still allows `IN_PROGRESS -> OPEN`:
-
-| Test | Why it fails |
-|---|---|
-| `api` › IT Support › status transitions › rejects a backward step: IN_PROGRESS -> OPEN | `PATCH /api/tickets/:id {status:"OPEN"}` returns 200. `TicketRules.ALLOWED` lists `OPEN` after `IN_PROGRESS` |
-| `ui` › IT Support › the screen does not offer a way back to Open once work has started | The "Move back to Open" button is shown on In Progress tickets |
-
-The assertions were not weakened. They pass once the rule is removed from `TicketRules.java` and the button from `TicketDetailPage.tsx`.
+Two tests guard the rule "status never goes backward": the API test `rejects a backward step: IN_PROGRESS -> OPEN` and the browser test `the screen does not offer a way back to Open once work has started`. They failed against an earlier version that allowed reopening and pass now.

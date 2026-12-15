@@ -215,9 +215,6 @@ export function TicketDetailPage() {
                   <StatusButton icon="checkCircle" disabled={saving} onClick={() => void update({ status: 'COMPLETED' }, 'Ticket completed')}>
                     Mark completed
                   </StatusButton>
-                  <StatusButton icon="rotate" ghost disabled={saving} onClick={() => void update({ status: 'OPEN' }, 'Moved back to Open')}>
-                    Move back to Open
-                  </StatusButton>
                 </div>
               )}
             </section>
@@ -239,7 +236,7 @@ export function TicketDetailPage() {
 }
 
 function StatusButton(props: {
-  icon: 'play' | 'checkCircle' | 'rotate';
+  icon: 'play' | 'checkCircle';
   ghost?: boolean;
   disabled?: boolean;
   title?: string;

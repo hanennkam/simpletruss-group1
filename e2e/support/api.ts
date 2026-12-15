@@ -33,8 +33,10 @@ export interface Ticket {
 }
 
 /** Unique per call, so tests never collide with each other or with an earlier run. */
+// Each Playwright worker is its own process, so the process id keeps parallel workers from ever producing
+// the same value in the same millisecond.
 let counter = 0;
-const RUN = Date.now().toString();
+const RUN = `${Date.now()}-${process.pid}`;
 export function unique(label: string): string {
   return `${label} ${RUN}-${++counter}`;
 }
