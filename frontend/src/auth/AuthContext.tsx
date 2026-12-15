@@ -7,6 +7,8 @@ interface AuthState {
   user: User | null;
   /** True while checking a saved token on page load. */
   checking: boolean;
+  /** True after the user pressed Log out (as opposed to an expired session). */
+  loggedOut: boolean;
   login(body: LoginRequest): Promise<void>;
   register(body: RegisterRequest): Promise<void>;
   logout(): Promise<void>;
@@ -17,6 +19,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(() => tokenStore.get() !== null);
+  const [loggedOut, setLoggedOut] = useState(false);
 
   // On load: if a token was saved, ask the server who it belongs to.
   useEffect(() => {
@@ -37,22 +40,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (body: LoginRequest) => {
     const res = await authApi.login(body);
     tokenStore.set(res.token);
+    setLoggedOut(false);
     setUser(res.user);
   }, []);
 
   const register = useCallback(async (body: RegisterRequest) => {
     const res = await authApi.register(body);
     tokenStore.set(res.token);
+    setLoggedOut(false);
     setUser(res.user);
   }, []);
 
   const logout = useCallback(async () => {
     await authApi.logout().catch(() => undefined);
     tokenStore.clear();
+    setLoggedOut(true);
     setUser(null);
   }, []);
 
-  return <AuthContext.Provider value={{ user, checking, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, checking, loggedOut, login, register, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {
@@ -61,7 +67,4 @@ export function useAuth(): AuthState {
   return ctx;
 }
 
-/** UI mirror of the backend rule in ticket.permissions.ts (the backend is what actually enforces it). */
-export const canManageTickets = (user: User | null) => user?.role === 'AGENT' || user?.role === 'ADMIN';
-
-export const ROLE_LABEL: Record<User['role'], string> = { STAFF: 'Staff', AGENT: 'IT support', ADMIN: 'Admin' };
+export const ROLE_LABEL: Record<User['role'], string> = { STAFF: 'Staff', MANAGER: 'Manager', AGENT: 'IT Support' };

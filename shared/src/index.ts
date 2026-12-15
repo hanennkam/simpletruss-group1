@@ -1,5 +1,5 @@
 // Shared types used by BOTH backend and frontend.
-// DRAFT — must match docs/api-contract.md. Change the contract first, then this file.
+// Must match docs/api-contract.md and the Java records in backend. Change the contract first.
 
 export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED';
 
@@ -7,10 +7,10 @@ export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED';
 // QUESTION = how-to / information · UNCATEGORIZED = AI failed, fallback used
 export type TicketType = 'BUG' | 'FEATURE' | 'QUESTION' | 'UNCATEGORIZED';
 
-// STAFF = any employee (reports issues, sees own tickets)
-// AGENT = IT support (sees all tickets, assigns, changes status)
-// ADMIN = IT manager (everything AGENT can do)
-export type Role = 'STAFF' | 'AGENT' | 'ADMIN';
+// STAFF = any employee (reports issues, sees own tickets and replies)
+// MANAGER = sees all tickets, confirms or changes the category, assigns IT support
+// AGENT = IT support (sees all tickets; replies and changes status on tickets assigned to them)
+export type Role = 'STAFF' | 'MANAGER' | 'AGENT';
 
 /** A logged-in person. Never includes the password. */
 export interface User {
@@ -26,17 +26,31 @@ export interface AiResult {
   source: 'ai' | 'fallback';
 }
 
+export interface TicketReply {
+  id: string;
+  author: User;
+  message: string;
+  createdAt: string; // ISO date
+}
+
 export interface Ticket {
   id: string;
   title: string;
   description: string;
   status: TicketStatus;
+  /** Starts as the AI suggestion; a manager can change it. */
+  category: TicketType;
+  /** The manager who confirmed the category, or null if nobody has yet. */
+  categoryConfirmedBy: User | null;
   /** Who reported the ticket (the logged-in user who created it). */
   reporter: User;
   /** IT support member working on it (role AGENT). */
   assignee: User | null;
-  aiResult: AiResult | null;
+  aiResult: AiResult;
+  /** Messages from IT support, oldest first. */
+  replies: TicketReply[];
   createdAt: string; // ISO date
+  statusChangedAt: string; // ISO date
   updatedAt: string; // ISO date
 }
 
@@ -44,12 +58,16 @@ export interface Ticket {
 export interface CreateTicketRequest {
   title: string;
   description: string;
-  assigneeId?: string;
 }
 
 export interface UpdateTicketRequest {
   status?: TicketStatus;
   assigneeId?: string | null;
+  category?: Exclude<TicketType, 'UNCATEGORIZED'>;
+}
+
+export interface CreateReplyRequest {
+  message: string;
 }
 
 // ----- Auth -----

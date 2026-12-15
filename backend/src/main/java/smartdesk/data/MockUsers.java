@@ -17,8 +17,8 @@ public final class MockUsers {
             new User("u2", "Daniel", "daniel@smartdesk.test", Role.AGENT),
             new User("u3", "Mei Ling", "meiling@smartdesk.test", Role.AGENT),
             new User("u4", "Ravi", "ravi@smartdesk.test", Role.AGENT),
-            // IT manager
-            new User("a1", "Maya", "maya@smartdesk.test", Role.ADMIN),
+            // Manager: confirms the category and assigns
+            new User("m1", "Maya", "maya@smartdesk.test", Role.MANAGER),
             // Staff who report issues
             new User("s1", "Liam", "liam@smartdesk.test", Role.STAFF),
             new User("s2", "Priya", "priya@smartdesk.test", Role.STAFF));

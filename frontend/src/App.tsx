@@ -1,4 +1,4 @@
-import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { TicketListPage } from './pages/TicketListPage.tsx';
 import { CreateTicketPage } from './pages/CreateTicketPage.tsx';
 import { TicketDetailPage } from './pages/TicketDetailPage.tsx';
@@ -13,7 +13,8 @@ import { ROLE_LABEL, useAuth } from './auth/AuthContext.tsx';
 
 export function App() {
   const { user, logout } = useAuth();
-  const boardLabel = user?.role === 'STAFF' ? 'My tickets' : 'Board';
+  const isStaff = user?.role === 'STAFF';
+  const boardLabel = isStaff ? 'My tickets' : 'Board';
 
   return (
     <div className={user ? 'shell' : undefined}>
@@ -25,9 +26,11 @@ export function App() {
           <NavLink to="/" end className="rail-link" title={boardLabel} aria-label={boardLabel}>
             <Icon name="board" />
           </NavLink>
-          <NavLink to="/tickets/new" className="rail-link" title="Report issue" aria-label="Report issue">
-            <Icon name="plusCircle" />
-          </NavLink>
+          {isStaff && (
+            <NavLink to="/tickets/new" className="rail-link" title="Report issue" aria-label="Report issue">
+              <Icon name="plusCircle" />
+            </NavLink>
+          )}
           <span className="rail-spacer" />
           <span title={`${user.name} · ${ROLE_LABEL[user.role]}`}>
             <Avatar user={user} large />
@@ -52,9 +55,11 @@ export function App() {
               <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
                 Log out
               </button>
-              <Link to="/tickets/new" className="btn">
-                <Icon name="plus" size={16} /> Report issue
-              </Link>
+              {isStaff && (
+                <Link to="/tickets/new" className="btn">
+                  <Icon name="plus" size={16} /> Report issue
+                </Link>
+              )}
             </>
           )}
         </header>
@@ -63,7 +68,10 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/" element={<RequireAuth><TicketListPage /></RequireAuth>} />
-            <Route path="/tickets/new" element={<RequireAuth><CreateTicketPage /></RequireAuth>} />
+            <Route
+              path="/tickets/new"
+              element={<RequireAuth>{isStaff ? <CreateTicketPage /> : <Navigate to="/" replace />}</RequireAuth>}
+            />
             <Route path="/tickets/:id" element={<RequireAuth><TicketDetailPage /></RequireAuth>} />
           </Routes>
         </main>

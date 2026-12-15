@@ -50,7 +50,7 @@ public final class AuthService {
             throw new ApiException(409, "EMAIL_TAKEN", "An account with this email already exists");
         }
 
-        // Self-registration is always STAFF. AGENT/ADMIN accounts are set up by IT, not by sign-up.
+        // Self-registration is always STAFF. MANAGER/AGENT accounts are set up by IT, not by sign-up.
         StoredUser user = users.save(new StoredUser(users.nextId(), name, email, Role.STAFF, PasswordHasher.hash(password)));
         return new AuthResponse(sessions.create(user.id()), user.toPublic());
     }

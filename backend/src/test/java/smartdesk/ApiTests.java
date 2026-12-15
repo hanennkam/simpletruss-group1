@@ -6,13 +6,21 @@ import java.util.List;
 import java.util.Map;
 import smartdesk.ai.FailingClassifier;
 
-/** Ticket API and permissions. Test IDs (A1..A9, P1..P6) match docs/test-cases.md. */
+/** Ticket API and permissions. Test IDs (A.., P..) match docs/test-cases.md. */
 final class ApiTests {
     static final Map<String, Object> VALID = obj(
             "title", "Cannot connect to Wi-Fi",
             "description", "Since this morning my laptop is not working on office Wi-Fi");
 
     static void run() {
+        basics();
+        creating();
+        triage();
+        working();
+        visibility();
+    }
+
+    private static void basics() {
         test("GET /api/health is public", () -> {
             try (var s = new Server()) {
                 Reply r = s.send(null, "GET", "/api/health", null);
@@ -20,9 +28,9 @@ final class ApiTests {
                 eq("ok", r.get("status"));
             }
         });
-        test("GET /api/users returns only IT support, without password hashes", () -> {
+        test("GET /api/users gives the manager the IT support team, without password hashes", () -> {
             try (var s = new Server()) {
-                Reply r = s.as(AGENT).get("/api/users");
+                Reply r = s.as(MANAGER).get("/api/users");
                 eq(200, r.status());
                 eq(4, r.list().size());
                 for (Object u : r.list()) {
@@ -31,11 +39,11 @@ final class ApiTests {
                 }
             }
         });
-        test("GET /api/users is forbidden for staff", () -> {
+        test("GET /api/users is forbidden for staff and IT support", () -> {
             try (var s = new Server()) {
-                Reply r = s.as(STAFF).get("/api/users");
-                eq(403, r.status());
-                eq("FORBIDDEN", r.get("error", "code"));
+                for (String email : List.of(STAFF, AGENT)) {
+                    eq(403, s.as(email).get("/api/users").status());
+                }
             }
         });
         test("unknown route returns 404 in the contract error shape", () -> {
@@ -45,26 +53,21 @@ final class ApiTests {
                 eq("NOT_FOUND", r.get("error", "code"));
             }
         });
-        test("A1: staff creates a ticket as OPEN, with AI result and themselves as reporter", () -> {
+    }
+
+    private static void creating() {
+        test("A1: staff creates a ticket as OPEN with the AI category, unconfirmed and unassigned", () -> {
             try (var s = new Server()) {
                 Reply r = s.as(STAFF).post("/api/tickets", VALID);
                 eq(201, r.status());
                 check(((String) r.get("id")).matches("T-\\d+"), "bad id");
                 eq("OPEN", r.get("status"));
                 eq("s1", r.get("reporter", "id"));
-                eq("STAFF", r.get("reporter", "role"));
+                eq("BUG", r.get("category"));
+                eq(null, r.get("categoryConfirmedBy"));
                 eq(null, r.get("assignee"));
-                eq("BUG", r.get("aiResult", "type"));
+                eq(List.of(), r.get("replies"));
                 eq("ai", r.get("aiResult", "source"));
-            }
-        });
-        test("A1b: IT support can create and assign in one step", () -> {
-            try (var s = new Server()) {
-                var body = obj("title", "Printer jam", "description", "Stuck", "assigneeId", "u2");
-                Reply r = s.as(AGENT).post("/api/tickets", body);
-                eq(201, r.status());
-                eq("Daniel", r.get("assignee", "name"));
-                eq("Aisyah", r.get("reporter", "name"));
             }
         });
         var invalid = Map.of(
@@ -87,19 +90,120 @@ final class ApiTests {
                 eq("VALIDATION_ERROR", r.get("error", "code"));
             }
         });
-        test("A3: IT support lists all tickets, newest first", () -> {
+        test("A3: tickets are listed newest first", () -> {
             try (var s = new Server()) {
-                Session agent = s.as(AGENT);
-                eq(List.of(), agent.get("/api/tickets").list());
+                Session manager = s.as(MANAGER);
+                eq(List.of(), manager.get("/api/tickets").list());
                 String first = s.as(STAFF).newTicket();
                 String second = s.as(STAFF2).newTicket();
-                var ids = agent.get("/api/tickets").list().stream().map(t -> field(t, "id")).toList();
+                var ids = manager.get("/api/tickets").list().stream().map(t -> field(t, "id")).toList();
                 eq(List.of(second, first), ids);
             }
         });
-        test("A4: allows OPEN -> IN_PROGRESS -> COMPLETED", () -> {
+        test("A9: the ticket is still created when the AI fails, and the manager picks the category", () -> {
+            try (var s = new Server(new FailingClassifier())) {
+                Reply r = s.as(STAFF).post("/api/tickets", VALID);
+                eq(201, r.status());
+                eq("UNCATEGORIZED", r.get("category"));
+                eq("fallback", r.get("aiResult", "source"));
+                Reply fixed = s.as(MANAGER).patch("/api/tickets/" + r.get("id"), obj("category", "BUG"));
+                eq("BUG", fixed.get("category"));
+                eq("UNCATEGORIZED", fixed.get("aiResult", "type"));
+            }
+        });
+        test("P5: only staff can create, and never with an assignee", () -> {
+            try (var s = new Server()) {
+                eq(403, s.as(MANAGER).post("/api/tickets", VALID).status());
+                eq(403, s.as(AGENT).post("/api/tickets", VALID).status());
+                eq(403, s.as(STAFF).post("/api/tickets", obj("title", "t", "description", "d", "assigneeId", "u1")).status());
+            }
+        });
+    }
+
+    private static void triage() {
+        test("M1: manager confirms the AI category", () -> {
             try (var s = new Server()) {
                 String url = "/api/tickets/" + s.as(STAFF).newTicket();
+                Reply r = s.as(MANAGER).patch(url, obj("category", "BUG"));
+                eq(200, r.status());
+                eq("BUG", r.get("category"));
+                eq("Maya", r.get("categoryConfirmedBy", "name"));
+            }
+        });
+        test("M2: manager changes the category and the AI result is kept", () -> {
+            try (var s = new Server()) {
+                String url = "/api/tickets/" + s.as(STAFF).newTicket();
+                Reply r = s.as(MANAGER).patch(url, obj("category", "QUESTION"));
+                eq("QUESTION", r.get("category"));
+                eq("BUG", r.get("aiResult", "type"));
+            }
+        });
+        for (String category : List.of("UNCATEGORIZED", "OTHER")) {
+            test("M3: category " + category + " is rejected", () -> {
+                try (var s = new Server()) {
+                    String url = "/api/tickets/" + s.as(STAFF).newTicket();
+                    eq(400, s.as(MANAGER).patch(url, obj("category", category)).status());
+                }
+            });
+        }
+        test("A7: manager assigns and unassigns an IT support member", () -> {
+            try (var s = new Server()) {
+                String url = "/api/tickets/" + s.as(STAFF).newTicket();
+                Session manager = s.as(MANAGER);
+                eq("Daniel", manager.patch(url, obj("assigneeId", "u2")).get("assignee", "name"));
+                Reply cleared = manager.patch(url, obj("assigneeId", null));
+                eq(200, cleared.status());
+                eq(null, cleared.get("assignee"));
+            }
+        });
+        for (String assigneeId : List.of("nobody", "s2", "m1")) {
+            test("A7b: cannot assign to " + assigneeId, () -> {
+                try (var s = new Server()) {
+                    String url = "/api/tickets/" + s.as(STAFF).newTicket();
+                    Reply r = s.as(MANAGER).patch(url, obj("assigneeId", assigneeId));
+                    eq(400, r.status());
+                    eq("VALIDATION_ERROR", r.get("error", "code"));
+                }
+            });
+        }
+        test("A7c: rejects an empty PATCH body", () -> {
+            try (var s = new Server()) {
+                eq(400, s.as(MANAGER).patch("/api/tickets/" + s.as(STAFF).newTicket(), obj()).status());
+            }
+        });
+        test("M4: manager cannot change status or reply", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                Session manager = s.as(MANAGER);
+                eq(403, manager.patch(url, obj("status", "IN_PROGRESS")).status());
+                eq(403, manager.post(url + "/replies", obj("message", "hi")).status());
+            }
+        });
+        test("M5: a completed ticket cannot be re-triaged or replied to", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                Session agent = s.as(AGENT);
+                agent.patch(url, obj("status", "IN_PROGRESS"));
+                agent.patch(url, obj("status", "COMPLETED"));
+                eq(400, s.as(MANAGER).patch(url, obj("assigneeId", "u2")).status());
+                eq(400, s.as(MANAGER).patch(url, obj("category", "FEATURE")).status());
+                eq(400, agent.post(url + "/replies", obj("message", "late")).status());
+            }
+        });
+        test("M6: a PATCH with one forbidden field changes nothing", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                Session manager = s.as(MANAGER);
+                eq(403, manager.patch(url, obj("category", "QUESTION", "status", "IN_PROGRESS")).status());
+                eq("BUG", manager.get(url).get("category"));
+            }
+        });
+    }
+
+    private static void working() {
+        test("A4: the assigned IT support moves OPEN -> IN_PROGRESS -> COMPLETED", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
                 Session agent = s.as(AGENT);
                 eq("IN_PROGRESS", agent.patch(url, obj("status", "IN_PROGRESS")).get("status"));
                 eq("COMPLETED", agent.patch(url, obj("status", "COMPLETED")).get("status"));
@@ -107,7 +211,7 @@ final class ApiTests {
         });
         test("A5: rejects OPEN -> COMPLETED", () -> {
             try (var s = new Server()) {
-                Reply r = s.as(AGENT).patch("/api/tickets/" + s.as(STAFF).newTicket(), obj("status", "COMPLETED"));
+                Reply r = s.as(AGENT).patch(s.assignedTicket(), obj("status", "COMPLETED"));
                 eq(400, r.status());
                 eq("INVALID_TRANSITION", r.get("error", "code"));
                 eq("Cannot move ticket from OPEN to COMPLETED", r.get("error", "message"));
@@ -115,7 +219,7 @@ final class ApiTests {
         });
         test("A6: COMPLETED is final", () -> {
             try (var s = new Server()) {
-                String url = "/api/tickets/" + s.as(STAFF).newTicket();
+                String url = s.assignedTicket();
                 Session agent = s.as(AGENT);
                 agent.patch(url, obj("status", "IN_PROGRESS"));
                 agent.patch(url, obj("status", "COMPLETED"));
@@ -124,34 +228,48 @@ final class ApiTests {
         });
         test("A6b: rejects an unknown status value", () -> {
             try (var s = new Server()) {
-                Reply r = s.as(AGENT).patch("/api/tickets/" + s.as(STAFF).newTicket(), obj("status", "DONE"));
+                Reply r = s.as(AGENT).patch(s.assignedTicket(), obj("status", "DONE"));
                 eq("VALIDATION_ERROR", r.get("error", "code"));
             }
         });
-        test("A7: assigns and unassigns an IT support member", () -> {
+        test("S1: IT support cannot work on a ticket assigned to someone else, or to nobody", () -> {
             try (var s = new Server()) {
-                String url = "/api/tickets/" + s.as(STAFF).newTicket();
-                Session agent = s.as(AGENT);
-                eq("Daniel", agent.patch(url, obj("assigneeId", "u2")).get("assignee", "name"));
-                Reply cleared = agent.patch(url, obj("assigneeId", null));
-                eq(200, cleared.status());
-                eq(null, cleared.get("assignee"));
+                Session other = s.as(AGENT2);
+                for (String url : List.of(s.assignedTicket(), "/api/tickets/" + s.as(STAFF).newTicket())) {
+                    eq(403, other.patch(url, obj("status", "IN_PROGRESS")).status());
+                    eq(403, other.post(url + "/replies", obj("message", "hi")).status());
+                }
             }
         });
-        for (String assigneeId : List.of("nobody", "s2")) {
-            test("A7b: cannot assign to " + assigneeId, () -> {
+        test("S2: IT support cannot assign or change the category", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                Session agent = s.as(AGENT);
+                eq(403, agent.patch(url, obj("assigneeId", "u2")).status());
+                eq(403, agent.patch(url, obj("category", "FEATURE")).status());
+            }
+        });
+        test("R1: the assigned IT support replies and the reporter reads it", () -> {
+            try (var s = new Server()) {
+                String url = s.assignedTicket();
+                Reply r = s.as(AGENT).post(url + "/replies", obj("message", "  Please restart your laptop.  "));
+                eq(201, r.status());
+                List<?> replies = (List<?>) s.as(STAFF).get(url).get("replies");
+                eq(1, replies.size());
+                eq("Please restart your laptop.", field(replies.get(0), "message"));
+                eq("Aisyah", field(replies.get(0), "author", "name"));
+            }
+        });
+        for (String message : List.of("   ", "a".repeat(2001))) {
+            test("R2: rejects a reply of " + message.length() + " characters", () -> {
                 try (var s = new Server()) {
-                    Reply r = s.as(AGENT).patch("/api/tickets/" + s.as(STAFF).newTicket(), obj("assigneeId", assigneeId));
-                    eq(400, r.status());
-                    eq("VALIDATION_ERROR", r.get("error", "code"));
+                    eq(400, s.as(AGENT).post(s.assignedTicket() + "/replies", obj("message", message)).status());
                 }
             });
         }
-        test("A7c: rejects an empty PATCH body", () -> {
-            try (var s = new Server()) {
-                eq(400, s.as(AGENT).patch("/api/tickets/" + s.as(STAFF).newTicket(), obj()).status());
-            }
-        });
+    }
+
+    private static void visibility() {
         test("A8: returns 404 for an unknown ticket", () -> {
             try (var s = new Server()) {
                 Session agent = s.as(AGENT);
@@ -161,15 +279,7 @@ final class ApiTests {
                 eq(404, agent.patch("/api/tickets/T-9999", obj("status", "IN_PROGRESS")).status());
             }
         });
-        test("A9: still creates the ticket when the AI fails", () -> {
-            try (var s = new Server(new FailingClassifier())) {
-                Reply r = s.as(STAFF).post("/api/tickets", VALID);
-                eq(201, r.status());
-                eq("UNCATEGORIZED", r.get("aiResult", "type"));
-                eq("fallback", r.get("aiResult", "source"));
-            }
-        });
-        test("P1: staff see only the tickets they reported", () -> {
+        test("P1: staff see only the tickets they reported; manager and IT support see all", () -> {
             try (var s = new Server()) {
                 Session staff = s.as(STAFF);
                 staff.newTicket();
@@ -177,6 +287,8 @@ final class ApiTests {
                 var mine = staff.get("/api/tickets").list();
                 eq(1, mine.size());
                 eq("Liam", field(mine.get(0), "reporter", "name"));
+                eq(2, s.as(MANAGER).get("/api/tickets").list().size());
+                eq(2, s.as(AGENT).get("/api/tickets").list().size());
             }
         });
         test("P2: staff cannot open someone else's ticket", () -> {
@@ -192,31 +304,15 @@ final class ApiTests {
                 eq(200, staff.get("/api/tickets/" + staff.newTicket()).status());
             }
         });
-        for (var body : List.of(obj("status", "IN_PROGRESS"), obj("assigneeId", "u1"))) {
+        for (var body : List.of(obj("status", "IN_PROGRESS"), obj("assigneeId", "u1"), obj("category", "BUG"))) {
             test("P4: staff cannot change their own ticket with " + body, () -> {
                 try (var s = new Server()) {
                     Session staff = s.as(STAFF);
-                    Reply r = staff.patch("/api/tickets/" + staff.newTicket(), body);
-                    eq(403, r.status());
-                    eq("FORBIDDEN", r.get("error", "code"));
+                    String url = "/api/tickets/" + staff.newTicket();
+                    eq(403, staff.patch(url, body).status());
+                    eq(403, staff.post(url + "/replies", obj("message", "hi")).status());
                 }
             });
         }
-        test("P5: staff cannot assign while creating", () -> {
-            try (var s = new Server()) {
-                eq(403, s.as(STAFF).post("/api/tickets", obj("title", "t", "description", "d", "assigneeId", "u1")).status());
-            }
-        });
-        test("P6: admin can see and manage every ticket", () -> {
-            try (var s = new Server()) {
-                String id = s.as(STAFF).newTicket();
-                Session admin = s.as(ADMIN);
-                eq(1, admin.get("/api/tickets").list().size());
-                Reply r = admin.patch("/api/tickets/" + id, obj("status", "IN_PROGRESS", "assigneeId", "u3"));
-                eq(200, r.status());
-                eq("IN_PROGRESS", r.get("status"));
-                eq("Mei Ling", r.get("assignee", "name"));
-            }
-        });
     }
 }

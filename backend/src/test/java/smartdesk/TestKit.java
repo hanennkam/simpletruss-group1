@@ -18,7 +18,8 @@ import smartdesk.http.Json;
 /** A very small test runner and HTTP client, so tests need no libraries either. */
 final class TestKit {
     static final String AGENT = "aisyah@smartdesk.test"; // u1
-    static final String ADMIN = "maya@smartdesk.test"; // a1
+    static final String AGENT2 = "daniel@smartdesk.test"; // u2
+    static final String MANAGER = "maya@smartdesk.test"; // m1
     static final String STAFF = "liam@smartdesk.test"; // s1
     static final String STAFF2 = "priya@smartdesk.test"; // s2
 
@@ -120,6 +121,13 @@ final class TestKit {
             Reply reply = send(null, "POST", "/api/auth/login", obj("email", email, "password", MockUsers.DEMO_PASSWORD));
             eq(200, reply.status());
             return new Session(this, (String) reply.get("token"));
+        }
+
+        /** A staff ticket that the manager assigned to Aisyah (u1). Returns its URL. */
+        String assignedTicket() throws Exception {
+            String url = "/api/tickets/" + as(STAFF).newTicket();
+            eq(200, as(MANAGER).patch(url, obj("assigneeId", "u1")).status());
+            return url;
         }
 
         @Override

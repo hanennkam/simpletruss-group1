@@ -11,8 +11,8 @@ nobody knows who is handling what, and there is no tracking.
 ### Core flow
 1. Staff create a ticket (title + description).
 2. AI classifies it as **Bug / Feature / Question** (falls back to *Uncategorized* if AI fails).
-3. Support team assigns it to a team member.
-4. Status moves **Open → In Progress → Completed**.
+3. The **Manager** confirms or changes the category and assigns an IT Support member.
+4. **IT Support** replies and moves the status **Open → In Progress → Completed**.
 
 ## Tech stack
 | Part | Choice | Why |
@@ -21,7 +21,7 @@ nobody knows who is handling what, and there is no tracking.
 | Backend | Plain Java 21, **no framework, no libraries** (JDK `HttpServer`) | Every layer is our own code: Route → Controller → Service → Repository |
 | Types | `shared/` TypeScript (frontend) + Java records (backend) | Both follow `docs/api-contract.md` |
 | Storage | In-memory (to start) | Fastest path to a working MVP; repository layer lets us swap to SQLite |
-| Tests | Plain Java test runner | 57 unit + API tests in `backend/src/test` |
+| Tests | Plain Java test runner | Unit + API tests in `backend/src/test` |
 
 ## Run it
 Requires **JDK 21+** (backend) and **Node 20+** (frontend). No Maven or Gradle.
@@ -41,10 +41,9 @@ All demo accounts use the password `smartdesk123` (set in `backend/src/main/java
 
 | Name | Email | Role | Can do |
 |---|---|---|---|
-| Liam | liam@smartdesk.test | Staff | Report issues, see own tickets |
-| Priya | priya@smartdesk.test | Staff | Report issues, see own tickets |
-| Aisyah, Daniel, Mei Ling, Ravi | aisyah@ / daniel@ / meiling@ / ravi@smartdesk.test | IT support | See all, assign, change status |
-| Maya | maya@smartdesk.test | Admin | Everything IT support can do |
+| Liam, Priya | liam@ / priya@smartdesk.test | Staff | Report issues, see own tickets and replies |
+| Maya | maya@smartdesk.test | Manager | See all, confirm or change category, assign |
+| Aisyah, Daniel, Mei Ling, Ravi | aisyah@ / daniel@ / meiling@ / ravi@smartdesk.test | IT Support | See all; reply and change status on assigned tickets |
 
 For a demo with 8 sample tickets already on the board:
 
@@ -109,6 +108,7 @@ A ticket request goes `App` route → `TicketController` → `TicketService` (+ 
 ## Docs
 - [API contract](docs/api-contract.md)
 - [Architecture](docs/architecture.md)
+- [Demo script](docs/demo-script.md)
 - [Test cases](docs/test-cases.md)
 - [Team roles](docs/team-roles.md)
 - [Workflow & use cases](docs/workflow.md)

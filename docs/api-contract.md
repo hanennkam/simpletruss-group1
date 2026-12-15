@@ -6,11 +6,11 @@ Base URL: `/api` · JSON in, JSON out · Types: `shared/src/index.ts` (frontend)
 Every endpoint except `/health`, `/auth/login` and `/auth/register` needs `Authorization: Bearer <token>`.
 Missing, unknown or expired token → **401 UNAUTHORIZED**. Sessions last 8 hours and are in memory (a restart logs everyone out).
 
-| Role | Who | Create ticket | See tickets | Assign / change status |
-|---|---|---|---|---|
-| `STAFF` | Any employee | ✓ | only ones they reported | ✗ (403) |
-| `AGENT` | IT support | ✓ | all | ✓ |
-| `ADMIN` | IT manager | ✓ | all | ✓ |
+| Role | Who | Create ticket | See tickets | Confirm category, assign | Reply, change status |
+|---|---|---|---|---|---|
+| `STAFF` | Any employee | ✓ | own (with replies) | ✗ | ✗ |
+| `MANAGER` | Team manager | ✗ | all | ✓ | ✗ |
+| `AGENT` | IT support | ✗ | all | ✗ | tickets assigned to them |
 
 Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. Registration always creates `STAFF`.
 
@@ -26,11 +26,12 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
 | GET | `/health` | none | 200 `{ status: "ok" }` | none |
-| GET | `/users` | none | 200 `User[]`: the IT support team (assignable) | 401, 403 for STAFF |
+| GET | `/users` | none | 200 `User[]`: the IT support team (assignable) | 401, 403 unless MANAGER |
 | GET | `/tickets` | none | 200 `Ticket[]` (STAFF: own only) | 401 |
 | GET | `/tickets/:id` | none | 200 `Ticket` | 401, 403 (STAFF, not own), 404 |
-| POST | `/tickets` | `CreateTicketRequest` | 201 `Ticket`, reporter = you | 400, 401, 403 (STAFF sending assigneeId) |
-| PATCH | `/tickets/:id` | `UpdateTicketRequest` | 200 `Ticket` | 400, 401, 403 (STAFF), 404 |
+| POST | `/tickets` | `{ title, description }` | 201 `Ticket`, reporter = you | 400, 401, 403 unless STAFF |
+| PATCH | `/tickets/:id` | `{ status?, category?, assigneeId? }` | 200 `Ticket` | 400, 401, 403, 404 |
+| POST | `/tickets/:id/replies` | `{ message }` (1–2000 chars) | 201 `Ticket` | 400, 401, 403, 404 |
 
 ## Models
 
@@ -41,10 +42,13 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 | title | string | required, 1–100 chars (trimmed) |
 | description | string | required, up to 5000 chars (trimmed) |
 | status | `OPEN` \| `IN_PROGRESS` \| `COMPLETED` | new tickets start `OPEN` |
+| category | `BUG` \| `FEATURE` \| `QUESTION` \| `UNCATEGORIZED` | starts as the AI result; the manager can change it |
+| categoryConfirmedBy | `User` \| null | manager who confirmed or changed the category |
 | reporter | `User` | the logged-in user who created it |
 | assignee | `User` \| null | must have role `AGENT` |
-| aiResult | `AiResult` \| null | set on create |
-| createdAt / updatedAt | ISO string | |
+| aiResult | `AiResult` | what the AI said on create; never overwritten |
+| replies | `{ id, author, message, createdAt }[]` | from IT support, oldest first |
+| createdAt / statusChangedAt / updatedAt | ISO string | |
 
 **User:** `{ id, name, email, role }`, never includes the password
 
@@ -61,15 +65,23 @@ Rules live in `backend/src/main/java/smartdesk/service/TicketPermissions.java`. 
 
 `POST /tickets`
 ```json
-{ "title": "Cannot connect to office Wi-Fi", "description": "Since this morning my laptop...", "assigneeId": "u1" }
+{ "title": "Cannot connect to office Wi-Fi", "description": "Since this morning my laptop..." }
 ```
 
-`PATCH /tickets/:id` (send only what changes)
+`PATCH /tickets/:id` (send only what changes; if any field is not allowed, nothing changes)
 ```json
-{ "status": "IN_PROGRESS" }
-{ "assigneeId": "u2" }
-{ "assigneeId": null }      // unassign
+{ "category": "BUG" }           // manager: confirm or change
+{ "assigneeId": "u2" }          // manager: assign an AGENT
+{ "assigneeId": null }          // manager: unassign
+{ "status": "IN_PROGRESS" }     // the assigned IT support
 ```
+
+`POST /tickets/:id/replies` (the assigned IT support)
+```json
+{ "message": "Please restart your laptop." }
+```
+
+A `COMPLETED` ticket is locked: no more category, assignee, status or replies.
 
 ## Business rule: status transitions
 
@@ -91,7 +103,7 @@ All errors use one shape:
 
 | Status | Code | When |
 |---|---|---|
-| 400 | VALIDATION_ERROR | missing/empty/too long title or description, unknown assigneeId, unknown status value, empty PATCH body, invalid JSON |
+| 400 | VALIDATION_ERROR | missing/empty/too long title, description or message, unknown assigneeId, status or category, changing a completed ticket, empty PATCH body, invalid JSON |
 | 400 | INVALID_TRANSITION | status change breaks the rule above |
 | 401 | UNAUTHORIZED / INVALID_CREDENTIALS | not logged in, session expired, or wrong email/password |
 | 403 | FORBIDDEN | logged in, but your role can't do this |
@@ -103,6 +115,6 @@ All errors use one shape:
 - On `POST /tickets` the backend calls the AI classifier.
 - If the classifier fails or takes longer than 2 seconds, the ticket **is still created** with
   `aiResult = { type: "UNCATEGORIZED", source: "fallback" }`.
-- The UI shows "AI unavailable" when `source` is `"fallback"`.
+- The UI shows "AI was unavailable" and the manager picks the category.
 - Default classifier is rule-based (keywords). If no keyword matches, the type is `QUESTION`.
 - Demo the failure path by starting the backend with `AI_MODE=fail`.

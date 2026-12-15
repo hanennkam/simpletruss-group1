@@ -1,34 +1,30 @@
 # SmartDesk Workflow (proposal)
 
 Every IT request follows one path: reported, classified by AI, assigned, and tracked until Completed.
-Full diagrams: open [`workflow.html`](workflow.html) in a browser.
+The diagrams below are current. [`workflow.html`](workflow.html) is the first proposal, from before the Manager role, and is out of date.
 
 ## End-to-end flow
 
 ```mermaid
 sequenceDiagram
     actor Staff
-    participant App as SmartDesk app
+    participant App as SmartDesk
     participant AI as AI classifier
-    actor IT as IT support
+    actor Manager
+    actor IT as IT Support
 
     Staff->>App: Report issue (title + description)
-    Note over App: POST /api/tickets
-    alt missing field
-        App-->>Staff: 400 VALIDATION_ERROR, form shows error
-    else valid
-        App->>AI: classify(), 2s limit
-        alt success
-            AI-->>App: Bug / Feature / Question (source: ai)
-        else error or timeout
-            AI-->>App: Uncategorized (source: fallback)
-        end
-        App-->>Staff: Saved as Open, shows type or "AI unavailable"
+    App->>AI: classify(), 2s limit
+    alt success
+        AI-->>App: Bug / Feature / Question
+    else error or timeout
+        AI-->>App: Uncategorized (fallback)
     end
-    IT->>App: Assign member (PATCH assigneeId)
-    IT->>App: Start work (PATCH status = IN_PROGRESS)
-    IT->>App: Resolve (PATCH status = COMPLETED)
-    App-->>Staff: Ticket list shows Completed
+    Manager->>App: Confirm or change the category
+    Manager->>App: Assign an IT Support member
+    IT->>App: Reply to the reporter
+    IT->>App: Start work, then Resolve
+    App-->>Staff: Sees the reply and Completed status
 ```
 
 ## Use cases
@@ -36,18 +32,21 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     Staff([Staff])
-    IT([IT support])
+    Manager([Manager])
+    IT([IT Support])
     AI[AI classifier]
     subgraph SmartDesk
         C(Create ticket)
         K(Classify ticket)
-        L(View ticket list)
-        D(View ticket detail)
+        V(View tickets and replies)
+        F(Confirm or change category)
         A(Assign ticket)
+        R(Reply)
         S(Update status)
     end
-    Staff --- C & L & D
-    IT --- L & D & A & S
+    Staff --- C & V
+    Manager --- V & F & A
+    IT --- V & R & S
     C -. include .-> K
     K --- AI
 ```
@@ -56,10 +55,11 @@ flowchart LR
 |---|---|---|---|
 | Create ticket | Staff | `POST /api/tickets` | Frontend · Backend A |
 | Classify ticket | AI classifier, automatic | inside `POST /api/tickets` | Backend B |
-| View ticket list | Staff, IT support | `GET /api/tickets` | Frontend · Backend A |
-| View ticket detail | Staff, IT support | `GET /api/tickets/:id` | Frontend · Backend A |
-| Assign ticket | IT support | `GET /api/users`, `PATCH /api/tickets/:id` | Frontend · Backend A/B |
-| Update status | IT support | `PATCH /api/tickets/:id` | Frontend · Backend A |
+| View tickets and replies | Staff (own), Manager, IT Support | `GET /api/tickets`, `GET /api/tickets/:id` | Frontend · Backend A |
+| Confirm or change category | Manager | `PATCH /api/tickets/:id` | Frontend · Backend B |
+| Assign ticket | Manager | `GET /api/users`, `PATCH /api/tickets/:id` | Frontend · Backend A/B |
+| Reply | Assigned IT Support | `POST /api/tickets/:id/replies` | Frontend · Backend A |
+| Update status | Assigned IT Support | `PATCH /api/tickets/:id` | Frontend · Backend A |
 
 ## Status rule
 
@@ -74,8 +74,7 @@ stateDiagram-v2
 
 Any other change (e.g. `OPEN → COMPLETED`, or anything after `COMPLETED`) returns **400 INVALID_TRANSITION**.
 
-## To agree before coding
-- **Login with 3 roles.** Staff report and follow their own tickets; IT support and Admin see the whole board, assign and change status. The backend enforces this (403), not just the UI.
-- **Reopen allowed?** Proposed: `IN_PROGRESS → OPEN` allowed, `COMPLETED` is final.
-- **AI categories.** Bug / Feature / Question; Uncategorized only when the AI fails.
-- **Reporter.** Not stored for now; add a name field later if time allows.
+## Decisions
+- **3 roles.** Staff report and read replies; the Manager confirms the category and assigns; IT Support replies and changes status on tickets assigned to them. The backend enforces this (403), not just the UI.
+- **Reopen.** `IN_PROGRESS → OPEN` is allowed; `COMPLETED` is final and locks the ticket.
+- **AI categories.** The AI suggests Bug / Feature / Question and the Manager has the last word. Uncategorized only when the AI fails.

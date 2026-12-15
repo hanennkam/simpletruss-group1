@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext.tsx';
 import { ErrorBox } from '../components/Feedback.tsx';
 import { Icon } from '../components/Icon.tsx';
 
-// Self-registration creates a Staff account. IT support/Admin accounts are set up by IT.
+// Self-registration creates a Staff account. Manager and IT Support accounts are set up by IT.
 export function RegisterPage() {
   const { user, register } = useAuth();
   const navigate = useNavigate();

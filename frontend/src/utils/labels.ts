@@ -26,7 +26,7 @@ export function timeAgo(iso: string): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-/** Workflow actions offered per status. Mirrors the backend rule (backend/src/services/ticket.rules.ts),
+/** Workflow actions offered per status. Mirrors the backend rule (TicketRules.java in the backend),
  *  which stays the source of truth: a rejected move shows the backend's error message. */
 export const STATUS_ACTIONS: Record<TicketStatus, { to: TicketStatus; label: string; done: string }[]> = {
   OPEN: [{ to: 'IN_PROGRESS', label: 'Start work', done: 'Moved to In Progress' }],

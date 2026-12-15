@@ -50,7 +50,7 @@ export function CreateTicketPage() {
   }
 
   if (created) {
-    const fallback = created.aiResult?.source !== 'ai';
+    const fallback = created.aiResult.source !== 'ai';
     return (
       <div className="result">
         <p className="success">
@@ -61,20 +61,20 @@ export function CreateTicketPage() {
           <div className="card-title">
             <h2 className="ai-title">
               <Icon name="sparkle" />
-              {fallback ? 'AI unavailable' : `Classified by AI as ${TYPE_LABEL[created.aiResult!.type]}`}
+              {fallback ? 'AI unavailable' : `AI suggests ${TYPE_LABEL[created.category]}`}
             </h2>
-            <TypeBadge ai={created.aiResult} />
+            <TypeBadge type={created.category} mark={fallback ? undefined : 'ai'} />
           </div>
           <p className="muted">
             {fallback
-              ? 'The AI could not classify this ticket, so it was saved as Uncategorized. IT support can still pick it up.'
-              : 'IT support can now see it on the board and assign it to a team member.'}
+              ? 'The AI could not classify this ticket, so it was saved as Uncategorized. The manager will pick the category.'
+              : 'The manager will check the category and assign it to IT support.'}
           </p>
         </div>
         <div className="actions" style={{ justifyContent: 'flex-start' }}>
           <Link className="btn" to={`/tickets/${created.id}`}>View ticket</Link>
           <button type="button" className="btn btn-ghost" onClick={reset}>Report another</button>
-          <Link className="btn btn-ghost" to="/">Back to board</Link>
+          <Link className="btn btn-ghost" to="/">My tickets</Link>
         </div>
       </div>
     );
@@ -84,7 +84,7 @@ export function CreateTicketPage() {
     <>
       <div className="crumbs">
         <Link to="/" className="back">
-          <Icon name="arrowLeft" size={14} /> Back to board
+          <Icon name="arrowLeft" size={14} /> My tickets
         </Link>
       </div>
       <div className="form-layout">
@@ -162,7 +162,7 @@ export function CreateTicketPage() {
           <div className="type-guide">
             {TYPE_GUIDE.map((g) => (
               <div key={g.type} className="type-guide-row">
-                <TypeBadge ai={{ type: g.type, source: 'ai' }} />
+                <TypeBadge type={g.type} mark="ai" />
                 {g.text}
               </div>
             ))}

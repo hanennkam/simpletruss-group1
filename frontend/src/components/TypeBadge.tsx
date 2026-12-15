@@ -1,17 +1,14 @@
-import type { AiResult } from '@app/shared';
+import type { TicketType } from '@app/shared';
 import { TYPE_LABEL } from '../utils/labels.ts';
 import { Icon } from './Icon.tsx';
 
-// Shows the AI classification. A fallback result is labelled so users know the AI was unavailable.
-export function TypeBadge({ ai }: { ai: AiResult | null }) {
-  const type = ai?.type ?? 'UNCATEGORIZED';
-  const fromAi = ai?.source === 'ai';
+const TITLE = { ai: 'Suggested by AI, not confirmed yet', confirmed: 'Confirmed by the manager' };
+
+/** Category pill. mark: sparkle = AI suggestion, check = confirmed by a manager. */
+export function TypeBadge({ type, mark }: { type: TicketType; mark?: 'ai' | 'confirmed' }) {
   return (
-    <span
-      className={`type type-${type.toLowerCase()}`}
-      title={fromAi ? 'Classified by AI' : 'AI unavailable, saved as Uncategorized'}
-    >
-      {fromAi && <Icon name="sparkle" />}
+    <span className={`type type-${type.toLowerCase()}`} title={mark ? TITLE[mark] : 'Not classified'}>
+      {mark && <Icon name={mark === 'ai' ? 'sparkle' : 'check'} />}
       {TYPE_LABEL[type]}
     </span>
   );

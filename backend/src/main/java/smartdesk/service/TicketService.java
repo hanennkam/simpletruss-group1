@@ -12,7 +12,9 @@ import smartdesk.model.AiResult;
 import smartdesk.model.Role;
 import smartdesk.model.StoredUser;
 import smartdesk.model.Ticket;
+import smartdesk.model.TicketReply;
 import smartdesk.model.TicketStatus;
+import smartdesk.model.TicketType;
 import smartdesk.model.User;
 import smartdesk.repository.TicketRepository;
 import smartdesk.repository.UserRepository;
@@ -37,7 +39,7 @@ public final class TicketService {
         this.aiTimeout = aiTimeout;
     }
 
-    /** IT support and admin see every ticket; staff see only the ones they reported. */
+    /** Managers and IT support see every ticket; staff see only the ones they reported. */
     public List<Ticket> listTickets(User actor) {
         List<Ticket> all = tickets.findAll();
         if (TicketPermissions.canViewAllTickets(actor)) return all;
@@ -52,33 +54,46 @@ public final class TicketService {
         return ticket;
     }
 
-    /** Fields: title, description, and optionally assigneeId (IT support/admin only). */
+    /** Fields: title and description. Only staff report issues. */
     public Ticket createTicket(Map<String, Object> input, User actor) {
+        if (!TicketPermissions.canCreate(actor)) throw ApiException.forbidden("Only staff can report new issues");
+        if (input.get("assigneeId") != null) throw ApiException.forbidden("Only a manager can assign tickets");
         String title = requireText(input.get("title"), "title", TicketRules.TITLE_MAX_LENGTH);
         String description = requireText(input.get("description"), "description", TicketRules.DESCRIPTION_MAX_LENGTH);
-        User assignee = null;
-        if (input.get("assigneeId") != null) {
-            if (!TicketPermissions.canManageTickets(actor)) throw ApiException.forbidden("Only IT support can assign tickets");
-            assignee = findAssignee(input.get("assigneeId"));
-        }
 
         // The AI never blocks creation: SafeClassifier returns a fallback on error or timeout.
         AiResult aiResult = SafeClassifier.classify(classifier, title, description, aiTimeout);
 
-        String now = Timestamps.now();
-        return tickets.save(new Ticket(
-                tickets.nextId(), title, description, TicketStatus.OPEN, actor, assignee, aiResult, now, now));
+        return tickets.save(Ticket.open(tickets.nextId(), title, description, actor, aiResult, Timestamps.now()));
     }
 
-    /** Fields: status and/or assigneeId (null to unassign). Synchronized so two updates can't overwrite each other. */
+    /**
+     * Fields: category and assigneeId (manager), status (assigned IT support). If any field is not
+     * allowed or not valid, nothing changes. Synchronized so two updates can't overwrite each other.
+     */
     public synchronized Ticket updateTicket(String id, Map<String, Object> input, User actor) {
         Ticket ticket = getTicket(id, actor);
-        if (!TicketPermissions.canManageTickets(actor)) throw ApiException.forbidden("Only IT support can update tickets");
 
         boolean hasStatus = input.containsKey("status");
         boolean hasAssignee = input.containsKey("assigneeId");
-        if (!hasStatus && !hasAssignee) throw ApiException.validation("Provide status and/or assigneeId");
+        boolean hasCategory = input.containsKey("category");
+        if (!hasStatus && !hasAssignee && !hasCategory) {
+            throw ApiException.validation("Provide status, category and/or assigneeId");
+        }
+        if (hasCategory && !TicketPermissions.canTriage(actor)) {
+            throw ApiException.forbidden("Only a manager can change the category");
+        }
+        if (hasAssignee && !TicketPermissions.canTriage(actor)) {
+            throw ApiException.forbidden("Only a manager can assign tickets");
+        }
+        if (hasStatus && !TicketPermissions.canWorkOn(actor, ticket)) {
+            throw ApiException.forbidden("Only the assigned IT support member can change the status");
+        }
+        if ((hasCategory || hasAssignee) && ticket.status() == TicketStatus.COMPLETED) {
+            throw ApiException.validation("Completed tickets are locked");
+        }
 
+        String now = Timestamps.now();
         Ticket updated = ticket;
         if (hasStatus) {
             TicketStatus to = TicketStatus.parse(input.get("status"))
@@ -87,13 +102,36 @@ public final class TicketService {
                 throw new ApiException(400, "INVALID_TRANSITION",
                         "Cannot move ticket from " + ticket.status() + " to " + to);
             }
-            updated = updated.withStatus(to);
+            updated = updated.withStatus(to, now);
+        }
+        if (hasCategory) {
+            updated = updated.withCategory(parseCategory(input.get("category")), actor, now);
         }
         if (hasAssignee) {
             Object assigneeId = input.get("assigneeId");
-            updated = updated.withAssignee(assigneeId == null ? null : findAssignee(assigneeId));
+            updated = updated.withAssignee(assigneeId == null ? null : findAssignee(assigneeId), now);
         }
-        return tickets.save(updated.withUpdatedAt(Timestamps.now()));
+        return tickets.save(updated);
+    }
+
+    /** Field: message. Only the assigned IT support member can reply; the reporter reads it. */
+    public synchronized Ticket addReply(String id, Map<String, Object> input, User actor) {
+        Ticket ticket = getTicket(id, actor);
+        if (!TicketPermissions.canWorkOn(actor, ticket)) {
+            throw ApiException.forbidden("Only the assigned IT support member can reply");
+        }
+        if (ticket.status() == TicketStatus.COMPLETED) throw ApiException.validation("Completed tickets are locked");
+        String message = requireText(input.get("message"), "message", TicketRules.REPLY_MAX_LENGTH);
+        String replyId = id + "-R" + (ticket.replies().size() + 1);
+        return tickets.save(ticket.withReply(new TicketReply(replyId, actor, message, Timestamps.now())));
+    }
+
+    /** UNCATEGORIZED is only for the AI fallback; a manager must pick a real category. */
+    private static TicketType parseCategory(Object value) {
+        return Arrays.stream(TicketType.values())
+                .filter(t -> t != TicketType.UNCATEGORIZED && t.name().equals(value))
+                .findFirst()
+                .orElseThrow(() -> ApiException.validation("category must be one of BUG, FEATURE, QUESTION"));
     }
 
     /** Only IT support (role AGENT) can be assigned tickets. */

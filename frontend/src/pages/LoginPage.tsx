@@ -7,8 +7,8 @@ import { Icon } from '../components/Icon.tsx';
 // Demo accounts (password is in README). Buttons only fill the email.
 const DEMO_ACCOUNTS = [
   { label: 'Liam · Staff', email: 'liam@smartdesk.test' },
-  { label: 'Aisyah · IT support', email: 'aisyah@smartdesk.test' },
-  { label: 'Maya · Admin', email: 'maya@smartdesk.test' },
+  { label: 'Maya · Manager', email: 'maya@smartdesk.test' },
+  { label: 'Aisyah · IT Support', email: 'aisyah@smartdesk.test' },
 ];
 
 export function LoginPage() {

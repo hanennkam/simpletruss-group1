@@ -1,8 +1,8 @@
 package smartdesk.model;
 
-/** STAFF report issues; AGENT is IT support; ADMIN is the IT manager. */
+/** STAFF report issues; MANAGER triages and assigns; AGENT is IT support and solves tickets. */
 public enum Role {
     STAFF,
-    AGENT,
-    ADMIN
+    MANAGER,
+    AGENT
 }

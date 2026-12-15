@@ -63,11 +63,12 @@ public final class App {
         // Logged-in users only
         router.get("/api/auth/me", loggedIn(auth::me));
         router.post("/api/auth/logout", loggedIn(auth::logout));
-        router.get("/api/users", loggedIn(onlyRoles(users::list, Role.AGENT, Role.ADMIN)));
+        router.get("/api/users", loggedIn(onlyRoles(users::list, Role.MANAGER)));
         router.get("/api/tickets", loggedIn(tickets::list));
         router.post("/api/tickets", loggedIn(tickets::create));
         router.get("/api/tickets/:id", loggedIn(tickets::get));
         router.patch("/api/tickets/:id", loggedIn(tickets::update));
+        router.post("/api/tickets/:id/replies", loggedIn(tickets::reply));
 
         if (seedDemo) DemoTickets.seed(ticketService, userRepository);
     }

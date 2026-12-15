@@ -4,7 +4,7 @@ import { StatusDot } from './StatusDot.tsx';
 import { Icon } from './Icon.tsx';
 
 const STAT_HINT: Record<TicketStatus, string> = {
-  OPEN: 'Waiting for IT',
+  OPEN: 'Not started yet',
   IN_PROGRESS: 'Being worked on',
   COMPLETED: 'Resolved',
 };
@@ -38,9 +38,9 @@ export function AiTriage({ tickets }: { tickets: Ticket[] }) {
   const total = tickets.length;
   const counts = TYPES.map((k) => ({
     type: k,
-    count: tickets.filter((t) => (t.aiResult?.type ?? 'UNCATEGORIZED') === k).length,
+    count: tickets.filter((t) => t.category === k).length,
   }));
-  const fallbacks = tickets.filter((t) => t.aiResult?.source !== 'ai').length;
+  const confirmed = tickets.filter((t) => t.categoryConfirmedBy).length;
 
   let start = 0;
   const stops = counts
@@ -80,8 +80,8 @@ export function AiTriage({ tickets }: { tickets: Ticket[] }) {
       </div>
       <p className="note">
         <strong>How it works</strong>
-        Every new ticket is tagged as Bug, Feature or Question. If the AI is unavailable, it is saved as Uncategorized
-        {fallbacks > 0 ? ` (${fallbacks} so far).` : '.'}
+        AI suggests Bug, Feature or Question and a manager confirms it ({confirmed} of {total} confirmed). If the AI is
+        unavailable, the ticket is saved as Uncategorized.
       </p>
     </aside>
   );
