@@ -44,18 +44,24 @@ public final class DemoTickets {
 
     private DemoTickets() {}
 
+    /** "s1", "u2"... are the keys in MockUsers; the repository decides the real id. */
+    private static User person(UserRepository users, String key) {
+        String email = MockUsers.ALL.stream().filter(u -> u.id().equals(key)).findFirst().orElseThrow().email();
+        return users.findByEmail(email).orElseThrow().toPublic();
+    }
+
     public static void seed(TicketService service, UserRepository users) {
-        User manager = users.findById("m1").orElseThrow().toPublic();
+        User manager = person(users, "m1");
         for (Demo d : DEMO) {
-            User reporter = users.findById(d.reporterId()).orElseThrow().toPublic();
+            User reporter = person(users, d.reporterId());
             var ticket = service.createTicket(fields("title", d.title(), "description", d.description()), reporter);
             if (d.confirmed()) {
                 service.updateTicket(ticket.id(), fields("category", ticket.category().name()), manager);
             }
             if (d.assigneeId() == null) continue;
 
-            service.updateTicket(ticket.id(), fields("assigneeId", d.assigneeId()), manager);
-            User agent = users.findById(d.assigneeId()).orElseThrow().toPublic();
+            service.updateTicket(ticket.id(), fields("assigneeId", person(users, d.assigneeId()).id()), manager);
+            User agent = person(users, d.assigneeId());
             List<TicketStatus> steps = PATH.get(d.status());
             if (!steps.isEmpty()) {
                 service.updateTicket(ticket.id(), fields("status", steps.get(0).name()), agent);

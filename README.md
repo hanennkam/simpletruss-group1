@@ -18,13 +18,13 @@ nobody knows who is handling what, and there is no tracking.
 | Part | Choice | Why |
 |---|---|---|
 | Frontend | React + Vite + TypeScript | Fast dev server, typed API calls |
-| Backend | Plain Java 21, **no framework, no libraries** (JDK `HttpServer`) | Every layer is our own code: Route → Controller → Service → Repository |
+| Backend | Plain Java 21, **no framework** (JDK `HttpServer`, plain JDBC). One library: the MySQL driver | Every layer is our own code: Route → Controller → Service → Repository |
 | Types | `shared/` TypeScript (frontend) + Java records (backend) | Both follow `docs/api-contract.md` |
-| Storage | In-memory (to start) | Fastest path to a working MVP; repository layer lets us swap to SQLite |
+| Storage | **MySQL** database `smartdesk` | Tables in [`backend/db/schema.sql`](backend/db/schema.sql); design in [docs/database.md](docs/database.md). `STORAGE=memory` runs without MySQL |
 | Tests | Plain Java test runner | Unit + API tests in `backend/src/test` |
 
 ## Run it
-Requires **JDK 21+** (backend) and **Node 20+** (frontend). No Maven or Gradle.
+Requires **JDK 21+** (backend), **Node 20+** (frontend) and a running **MySQL 8+** on `localhost:3306`. No Maven or Gradle.
 The run script looks for Java in `JAVA_HOME`, the `PATH`, Android Studio / IntelliJ and Homebrew.
 If you have none, install one from https://adoptium.net.
 
@@ -32,6 +32,10 @@ If you have none, install one from https://adoptium.net.
 npm install
 npm run dev
 ```
+
+The first start downloads the MySQL driver into `backend/lib/` (about 2.6 MB, checksum verified), creates the database `smartdesk` and its tables, and adds the demo accounts. Nothing else to set up.
+
+By default it connects as `root` with no password. Change that with environment variables (`DB_URL`, `DB_USER`, `DB_PASSWORD`). No MySQL? Run `STORAGE=memory npm run dev` and the data stays in memory.
 
 - Frontend: http://localhost:5173 (shows "Backend: ok" when connected)
 - Backend: http://localhost:3001/api/health
@@ -51,7 +55,7 @@ For a demo with 8 sample tickets already on the board:
 npm run demo
 ```
 
-Data and logins are in memory, so they reset every time the backend restarts.
+The demo replaces all tickets with the sample ones each time it starts (accounts people registered are kept). `npm run dev` keeps whatever is in the database. Logins (sessions) are in memory, so everyone is logged out when the backend restarts.
 
 To demo what happens when the AI fails, start the backend with the AI switched off:
 
@@ -62,7 +66,8 @@ AI_MODE=fail npm run dev:backend
 Other commands:
 
 ```bash
-npm test            # backend unit + API tests
+npm test            # backend unit + API tests (in memory)
+TEST_MYSQL=1 npm test   # also test the MySQL repositories (database smartdesk_test)
 npm run typecheck   # compile backend + type-check frontend
 ```
 
@@ -82,7 +87,7 @@ backend/
     http/                    Request/response, router, JSON, error shape
     controller/              HTTP in/out only
     service/                 Business rules and permissions
-    repository/              Data access (in-memory)
+    repository/              Data access (MySQL, or in memory for tests)
     ai/                      AI classifier module (independent, swappable)
     auth/                    Passwords (PBKDF2), sessions, login
     model/                   Ticket, User, enums

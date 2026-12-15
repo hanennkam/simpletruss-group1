@@ -24,6 +24,7 @@ import smartdesk.http.Router;
 import smartdesk.model.Role;
 import smartdesk.repository.InMemoryTicketRepository;
 import smartdesk.repository.InMemoryUserRepository;
+import smartdesk.repository.TicketRepository;
 import smartdesk.repository.UserRepository;
 import smartdesk.service.TicketService;
 import smartdesk.service.UserService;
@@ -45,11 +46,15 @@ public final class App {
         this(classifier, SafeClassifier.DEFAULT_TIMEOUT, seedDemo);
     }
 
+    /** Everything in memory: used by the tests and by STORAGE=memory. */
     public App(AiClassifier classifier, Duration aiTimeout, boolean seedDemo) {
-        UserRepository userRepository = new InMemoryUserRepository();
+        this(classifier, aiTimeout, new InMemoryUserRepository(), new InMemoryTicketRepository(), seedDemo);
+    }
+
+    public App(AiClassifier classifier, Duration aiTimeout, UserRepository userRepository,
+            TicketRepository ticketRepository, boolean seedDemo) {
         authService = new AuthService(userRepository, new SessionStore());
-        TicketService ticketService =
-                new TicketService(new InMemoryTicketRepository(), userRepository, classifier, aiTimeout);
+        TicketService ticketService = new TicketService(ticketRepository, userRepository, classifier, aiTimeout);
 
         var auth = new AuthController(authService);
         var users = new UserController(new UserService(userRepository));

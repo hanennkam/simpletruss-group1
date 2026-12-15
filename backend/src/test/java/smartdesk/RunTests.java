@@ -7,6 +7,7 @@ public final class RunTests {
         UnitTests.run();
         ApiTests.run();
         AuthTests.run();
+        if (System.getenv("TEST_MYSQL") != null) JdbcTests.run(); // needs MySQL: TEST_MYSQL=1 npm test
         System.exit(TestKit.report());
     }
 }
